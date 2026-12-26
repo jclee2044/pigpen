@@ -2,6 +2,7 @@
 .venv/
 .ocr-venv/
 .ocr-models/
+.dictation-model/
 venv/
 __pycache__/
 *.py[cod]
