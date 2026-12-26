@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>PigPen Pig Animations & Assets</title>
+  <link rel="stylesheet" href="preview.css">
+  <script defer src="preview.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#top" class="wordmark" aria-label="PigPen preview home"><img src="../../frontend/src/assets/pigpen-horizontal.png" alt="PigPen"></a>
+      <nav aria-label="Preview sections"><a href="#pig-motion">Pig motion</a><a href="#empty-states">Empty states</a><a href="#capture">Capture</a><a href="#icons">Icons</a></nav>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">Dark mode</button>
+    </div>
+  </header>
+  <main id="top">
+    <div class="intro">
+      <h1>The PigPen <em>mascot in motion</em></h1>
+      <p>Three places where the pig can help explain what just happened or what the app is doing.</p>
+    </div>
+
+    <section id="pig-motion" aria-labelledby="pig-motion-title">
+      <div class="section-heading">
+        <h2 id="pig-motion-title">Pig animation previews</h2>
+        <div class="preview-controls">
+          <label class="motion-preference"><input type="checkbox" id="reduce-motion"> <span id="motion-label">Reduced motion</span></label>
+          <button class="primary" id="play-pig-animations" type="button">Play all</button>
+        </div>
+      </div>
+      <div class="mascot-grid">
+        <article class="mascot-demo" data-mascot-demo data-duration="1120">
+          <div class="mascot-heading"><h3>Filtered purchases</h3><p>Play once when an applied filter settles on zero results.</p></div>
+          <div class="mascot-stage search-stage">
+            <img src="../../assets/mobile/empty/filtered.svg" alt="" width="240" height="168">
+            <strong>No matches</strong><span class="sample-action">Clear filters</span>
+          </div>
+          <div class="mascot-controls"><button class="quiet" type="button" data-replay-pig>Replay the search</button></div>
+        </article>
+        <article class="mascot-demo" data-mascot-demo data-duration="1350">
+          <div class="mascot-heading"><h3>Unread inbox</h3><p>Let the pig settle for a nap when the last unread item clears.</p></div>
+          <div class="mascot-stage nap-stage">
+            <img src="../../assets/mobile/empty/inbox.svg" alt="" width="240" height="168">
+            <strong>You’re caught up</strong><span>No unread notifications.</span>
+          </div>
+          <div class="mascot-controls"><button class="quiet" type="button" data-replay-pig>Replay settling in</button></div>
+        </article>
+        <article class="mascot-demo" data-mascot-demo data-duration="3200" data-reading>
+          <div class="mascot-heading"><h3>Receipt processing</h3><p>Show the pig reading if the scan takes a moment after capture.</p></div>
+          <div class="mascot-stage read-stage">
+            <img src="../../assets/mobile/states/receipt-reader.svg" alt="" width="240" height="168">
+            <strong data-reading-status aria-live="polite">Reading receipt…</strong>
+            <span>Review the details when it’s ready.</span>
+          </div>
+          <div class="mascot-controls"><button class="quiet" type="button" data-replay-pig>Replay receipt reading</button></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="empty-states" aria-labelledby="empty-title">
+      <div class="section-heading"><h2 id="empty-title">Empty-state illustrations</h2></div>
+      <div class="empty-grid">
+        <article class="empty-card">
+          <div class="empty-heading"><h3>Purchases</h3></div>
+          <div class="empty-options">
+            <figure class="empty-option">
+              <img src="../../assets/mobile/empty/purchases.svg" alt="Pig sitting beside an empty woven basket" width="240" height="168">
+              <figcaption><span>Market basket</span><a class="asset-link" href="../../assets/mobile/empty/purchases.svg" target="_blank" rel="noopener" aria-label="Open Market basket SVG">Open SVG ↗</a></figcaption>
+            </figure>
+            <figure class="empty-option">
+              <img src="../../assets/mobile/empty/purchases-first-receipt.svg" alt="Pig holding a large receipt with a plus sign" width="240" height="168">
+              <figcaption><span>First receipt</span><a class="asset-link" href="../../assets/mobile/empty/purchases-first-receipt.svg" target="_blank" rel="noopener" aria-label="Open First receipt SVG">Open SVG ↗</a></figcaption>
+            </figure>
+          </div>
+          <div class="empty-example"><strong>No purchases yet</strong><span class="sample-action">Add a purchase</span></div>
+        </article>
+        <article class="empty-card">
+          <div class="empty-heading"><h3>Wish lists</h3></div>
+          <div class="empty-options">
+            <figure class="empty-option">
+              <img src="../../assets/mobile/empty/wish-list.svg" alt="Pig reaching toward a star" width="240" height="168">
+              <figcaption><span>Wish upon a star</span><a class="asset-link" href="../../assets/mobile/empty/wish-list.svg" target="_blank" rel="noopener" aria-label="Open Wish upon a star SVG">Open SVG ↗</a></figcaption>
+            </figure>
+            <figure class="empty-option">
+              <img src="../../assets/mobile/empty/wish-list-heart-note.svg" alt="Pig hugging a heart-sealed envelope" width="240" height="168">
+              <figcaption><span>Heart note</span><a class="asset-link" href="../../assets/mobile/empty/wish-list-heart-note.svg" target="_blank" rel="noopener" aria-label="Open Heart note SVG">Open SVG ↗</a></figcaption>
+            </figure>
+          </div>
+          <div class="empty-example"><strong>No wishes yet</strong><span class="sample-action">Add a wish</span></div>
+        </article>
+        <article class="empty-card">
+          <div class="empty-heading"><h3>Unread inbox</h3></div>
+          <div class="empty-options">
+            <figure class="empty-option">
+              <img src="../../assets/mobile/empty/inbox.svg" alt="Pig asleep on a sage pillow by a closed envelope" width="240" height="168">
+              <figcaption><span>Nap time</span><a class="asset-link" href="../../assets/mobile/empty/inbox.svg" target="_blank" rel="noopener" aria-label="Open Nap time SVG">Open SVG ↗</a></figcaption>
+            </figure>
+            <figure class="empty-option">
+              <img src="../../assets/mobile/empty/inbox-small-wave.svg" alt="Pig waving beside an empty mailbox" width="240" height="168">
+              <figcaption><span>Small wave</span><a class="asset-link" href="../../assets/mobile/empty/inbox-small-wave.svg" target="_blank" rel="noopener" aria-label="Open Small wave SVG">Open SVG ↗</a></figcaption>
+            </figure>
+          </div>
+          <div class="empty-example"><strong>You’re caught up</strong><p>No unread notifications.</p></div>
+        </article>
+        <article class="empty-card">
+          <div class="empty-heading"><h3>Filtered results</h3></div>
+          <div class="empty-options">
+            <figure class="empty-option">
+              <img src="../../assets/mobile/empty/filtered.svg" alt="Pig looking through a magnifying glass held by its handle" width="240" height="168">
+              <figcaption><span>Magnifying glass</span><a class="asset-link" href="../../assets/mobile/empty/filtered.svg" target="_blank" rel="noopener" aria-label="Open Magnifying glass SVG">Open SVG ↗</a></figcaption>
+            </figure>
+            <figure class="empty-option">
+              <img src="../../assets/mobile/empty/filtered-checking-the-list.svg" alt="Pig looking over an unfolded list" width="240" height="168">
+              <figcaption><span>Checking the list</span><a class="asset-link" href="../../assets/mobile/empty/filtered-checking-the-list.svg" target="_blank" rel="noopener" aria-label="Open Checking the list SVG">Open SVG ↗</a></figcaption>
+            </figure>
+          </div>
+          <div class="empty-example"><strong>No matches</strong><span class="sample-action">Clear filters</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="capture" aria-labelledby="capture-title">
+      <div class="section-heading">
+        <h2 id="capture-title">Receipt capture</h2>
+      </div>
+      <div class="capture-grid">
+        <article class="demo" id="camera-demo" data-mode="photo" data-step="0" data-running="false">
+          <div class="stage camera-stage">
+            <div class="phone camera-phone" aria-hidden="true">
+              <div class="screen-header"><span>Scan receipt</span><span class="mock-close">×</span></div>
+              <div class="scan-columns">
+                <div class="viewfinder">
+                  <div class="camera-paper">
+                    <b>PIGPEN MARKET</b><span>GROCERIES</span>
+                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                    <strong>TOTAL &nbsp;24.80</strong>
+                  </div>
+                  <svg class="camera-corners" viewBox="0 0 100 150" preserveAspectRatio="none">
+                    <path d="M3 18V3h15m64 0h15v15M3 132v15h15m64 0h15v-15"/>
+                  </svg>
+                </div>
+                <div class="scan-preview">
+                  <span class="preview-label">Preview</span>
+                  <div class="preview-paper"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                </div>
+              </div>
+              <div class="camera-status"><span class="status-dot"></span><span id="camera-status">Fit receipt inside the frame</span></div>
+              <div class="camera-actions"><span class="mock-library">▧</span><span class="shutter"><i></i></span><span class="mock-camera-mode">Photo</span></div>
+            </div>
+          </div>
+          <div class="demo-controls">
+            <button class="primary replay" type="button" data-replay>Replay capture</button>
+            <div class="segment" role="group" aria-label="Capture mode"><button type="button" data-mode-option="photo" aria-pressed="true">Photo</button><button type="button" data-mode-option="long" aria-pressed="false">Long receipt</button></div>
+          </div>
+          <p class="sr-only" role="status" data-live>Camera ready.</p>
+        </article>
+        <div class="receipt-notes">
+          <p>The corners brighten when a photo is captured. In Long receipt, the shutter stays fixed as captured sections appear.</p>
+          <div class="receipt-grid">
+            <article class="art-card crop-card">
+              <div class="crop-example" aria-hidden="true">
+                <div class="mini-receipt"><b>PIGPEN MARKET</b><i></i><i></i><i></i><i></i><strong>TOTAL &nbsp;24.80</strong></div>
+                <span class="sample-action"><img class="line-icon" src="../../assets/mobile/receipts/adjust-crop.svg" alt="" width="22" height="22">Adjust crop</span>
+              </div>
+              <div class="asset-copy"><h3>Adjust crop</h3><p>Pair the corner glyph with a label on the receipt thumbnail.</p><a class="asset-link" href="../../assets/mobile/receipts/adjust-crop.svg" target="_blank" rel="noopener" aria-label="Open crop SVG">Open SVG ↗</a></div>
+            </article>
+            <article class="art-card guide-card">
+              <img class="guide-art" src="../../assets/mobile/receipts/long-receipt-guide.svg" alt="" width="320" height="182">
+              <div class="asset-copy"><h3>Long receipt guide</h3><ol><li>Start with the top and both edges in view.</li><li>Move down steadily until you reach the bottom.</li></ol><a class="asset-link" href="../../assets/mobile/receipts/long-receipt-guide.svg" target="_blank" rel="noopener" aria-label="Open long receipt guide SVG">Open SVG ↗</a></div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="icons" aria-labelledby="icons-title">
+      <div class="section-heading"><h2 id="icons-title">Notification icons</h2></div>
+      <div class="icon-list">
+        <div class="icon-row"><span class="icon-swatch purchase"><img class="line-icon" src="../../assets/mobile/notifications/purchase.svg" alt="" width="22" height="22"></span><div><h3>Purchase</h3><p>Jamie added Weekly groceries</p></div><a class="asset-link" href="../../assets/mobile/notifications/purchase.svg" target="_blank" rel="noopener" aria-label="Open purchase icon SVG">Open SVG ↗</a></div>
+        <div class="icon-row"><span class="icon-swatch approval"><img class="line-icon" src="../../assets/mobile/notifications/approval-request.svg" alt="" width="22" height="22"></span><div><h3>Approval request</h3><p>Jamie requested approval for Reading lamp</p></div><a class="asset-link" href="../../assets/mobile/notifications/approval-request.svg" target="_blank" rel="noopener" aria-label="Open approval request icon SVG">Open SVG ↗</a></div>
+        <div class="icon-row"><span class="icon-swatch comment"><img class="line-icon" src="../../assets/mobile/notifications/comment.svg" alt="" width="22" height="22"></span><div><h3>Comment</h3><p>Alex commented on Reading lamp</p></div><a class="asset-link" href="../../assets/mobile/notifications/comment.svg" target="_blank" rel="noopener" aria-label="Open comment icon SVG">Open SVG ↗</a></div>
+        <div class="icon-row"><span class="icon-swatch analysis"><img class="line-icon" src="../../assets/mobile/notifications/monthly-analysis.svg" alt="" width="22" height="22"></span><div><h3>Monthly analysis</h3><p>Your November analysis is ready</p></div><a class="asset-link" href="../../assets/mobile/notifications/monthly-analysis.svg" target="_blank" rel="noopener" aria-label="Open monthly analysis icon SVG">Open SVG ↗</a></div>
+      </div>
+    </section>
+  </main>
+  <footer><span>PigPen mobile design preview</span><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

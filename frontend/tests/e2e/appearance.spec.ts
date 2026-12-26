@@ -18,10 +18,12 @@ for (const width of [390, 1440]) {
   await expect(toggle).toBeChecked()
   const headerAfter=await page.locator('.app-header').evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color,logo:el.querySelector('.brand-logo')?.outerHTML}))
   expect(headerAfter).toEqual(headerBefore)
+  // An icon filter on the root washes out the logo and the rest of the page.
+  await expect(page.locator('html')).toHaveCSS('filter', 'none')
   await page.screenshot({path:info.outputPath(`settings-${width}.png`),fullPage:true})
   for(const route of ['/','/budget','/purchases','/approvals','/wish-lists','/notifications','/profiles','/settings']) {
    await page.goto(route)
-   await expect(page.locator('main h1').first()).toBeVisible()
+   await expect(route==='/'?page.getByRole('heading',{name:'Home',exact:true}):page.locator('main h1').first()).toBeVisible()
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
    // Check the actual rendered foreground/background for each visible text node.
    const failures=await page.locator('main').evaluate(main=>{
@@ -45,7 +47,7 @@ for (const width of [390, 1440]) {
    if(route==='/'||route==='/budget')await page.screenshot({path:info.outputPath(`${route==='/'?'dashboard':'budget'}-${width}.png`),fullPage:true})
    if(route==='/purchases'){
     await page.getByRole('button',{name:'New purchase',exact:true}).click();await page.getByRole('button',{name:'Enter manually',exact:true}).click()
-    await expect(page.locator('dialog')).toHaveCSS('background-color','rgb(25, 23, 27)')
+    await expect(page.getByRole('dialog',{name:'Add purchase'})).toHaveCSS('background-color','rgb(25, 23, 27)')
     await expect(page.getByLabel('Item or service')).toHaveCSS('background-color','rgb(37, 34, 40)')
     await page.screenshot({path:info.outputPath(`form-${width}.png`),fullPage:true})
     await page.getByRole('button',{name:'Close dialog',exact:true}).click()

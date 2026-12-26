@@ -17,14 +17,15 @@ test('a new phone enters through profile selection and remembers its choice',asy
  await page.screenshot({path:info.outputPath('profile-entry.png'),fullPage:true})
  await page.getByRole('button',{name:/Phone navigation actor/}).click()
  await expect(page.getByRole('heading',{name:'Purchases',exact:true})).toBeVisible()
- await expect(nav.getByRole('link')).toHaveText(['Home','Budget','Purchases','Approvals','Wish Lists'])
- for(const [label,heading] of [['Budget','Budget'],['Purchases','Purchases'],['Approvals','Approvals'],['Wish Lists','Wish lists'],['Home','Dashboard']]){
+ await expect(nav.getByRole('link')).toHaveText(['Home','Budget','Purchases','Requests'])
+ for(const [label,heading] of [['Budget','Budget'],['Purchases','Purchases'],['Requests','Requests'],['Home','Home']]){
   await nav.getByRole('link',{name:label,exact:true}).click()
   await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible()
  }
+ await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toHaveCount(0)
  await page.reload()
  await expect(page.getByTestId('selected-profile')).toHaveText('Phone navigation actor')
- await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Home',exact:true})).toBeVisible()
  await expect(page.getByText(/Your choice is saved on this device/)).toHaveCount(0)
 })
 
@@ -36,11 +37,11 @@ test('creating a profile on the entry screen enters the app without selecting ag
  await page.getByRole('button',{name:'Add profile',exact:true}).click()
  await page.getByLabel('Display name').fill('New phone profile')
  await page.getByRole('button',{name:'Create profile',exact:true}).click()
- await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Home',exact:true})).toBeVisible()
  await expect(page.getByRole('navigation',{name:'Mobile navigation',exact:true})).toBeVisible()
  await page.reload()
  await expect(page.getByTestId('selected-profile')).toHaveText('New phone profile')
- await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Home',exact:true})).toBeVisible()
 })
 
 test('mobile selection slides without changing size',async({page,request})=>{
@@ -55,7 +56,7 @@ test('mobile selection slides without changing size',async({page,request})=>{
  const pill=nav.locator('.mobile-nav-highlight')
  await expect(pill).toBeVisible()
  const start=await pill.boundingBox()
- await nav.getByRole('link',{name:'Wish Lists',exact:true}).click()
+ await nav.getByRole('link',{name:'Requests',exact:true}).click()
  const frames=await pill.evaluate(el=>{
   const animation=el.getAnimations()[0]!
   animation.pause()
@@ -77,7 +78,7 @@ test('mobile selection slides without changing size',async({page,request})=>{
  expect(frames[0]!.x).toBeCloseTo(start!.x,0)
  expect(frames[1]!.width).toBeCloseTo(start!.width,0)
  expect(frames[1]!.height).toBeCloseTo(start!.height,0)
- const target=await nav.getByRole('link',{name:'Wish Lists',exact:true}).boundingBox()
+ const target=await nav.getByRole('link',{name:'Requests',exact:true}).boundingBox()
  expect(frames[2]!.x).toBeCloseTo(target!.x,0)
  expect(frames[2]!.width).toBeCloseTo(target!.width,0)
  await nav.getByRole('link',{name:'Budget',exact:true}).click()

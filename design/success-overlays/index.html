@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PigPen · Success effects</title>
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <header><div class="wrap">
+    <img src="../../frontend/src/assets/pigpen-horizontal.png" alt="PigPen" width="144" height="48">
+    <button id="theme" aria-pressed="false">Dark mode</button>
+  </div></header>
+  <main class="wrap">
+    <div class="head">
+      <h1>Success effects</h1>
+      <button id="replay-all" class="primary">Replay all</button>
+    </div>
+    <div class="examples">
+      <section data-kind="coins">
+        <div class="heading"><h2>Coin sparks</h2><button aria-label="Replay coin sparks" class="replay">Replay</button></div>
+        <div class="sample"></div>
+      </section>
+      <section data-kind="confetti">
+        <div class="heading"><h2>Confetti pop</h2><button aria-label="Replay confetti pop" class="replay">Replay</button></div>
+        <div class="sample"></div>
+      </section>
+      <section data-kind="combined">
+        <div class="heading"><h2>Coins &amp; confetti</h2><button aria-label="Replay coins and confetti" class="replay">Replay</button></div>
+        <div class="sample"></div>
+      </section>
+    </div>
+    <div class="settings">
+      <label>Preview on
+        <select id="context">
+          <option value="both">Both actions</option>
+          <option value="purchase">Purchase amount</option>
+          <option value="approval">Approve button</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="slow"> Half speed</label>
+      <label><input type="checkbox" id="reduce"> Reduced motion</label>
+    </div>
+    <p class="hint">Tap the first purchase amount or the approval button to replay. These examples use sample data.</p>
+  </main>
+  <template id="purchase">
+    <div class="card purchases">
+      <h3>Recent purchases</h3>
+      <div class="row">
+        <span class="avatar"></span>
+        <div class="main"><strong>Coffee beans</strong><small>Alex · 2026-12-19</small></div>
+        <div class="end"><button class="target amount" aria-label="Replay effect on $18.50">$18.50</button><small>Groceries</small></div>
+      </div>
+      <div class="row">
+        <span class="avatar second"></span>
+        <div class="main"><strong>Train ticket</strong><small>Sam · 2026-12-18</small></div>
+        <div class="end"><strong>$12.00</strong><small>Transport</small></div>
+      </div>
+
+    </div>
+  </template>
+  <template id="approval">
+    <div class="card request">
+      <div class="top"><span class="avatar second"></span><small>Sam asked</small>
+        <span class="comments"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0-9-9c0 2 .6 3.6 1.5 5L3 21l4.5-1.2A9 9 0 0 0 12 21Z"/></svg> 1</span>
+      </div>
+      <div><span class="pill">Awaiting approval</span></div>
+      <div class="summary"><span>Reading lamp</span><span>$48.00</span></div>
+      <small>Category: Home</small>
+      <div class="actions"><span class="deny">Deny</span><button class="primary target">Approve</button></div>
+    </div>
+  </template>
+  <template id="portrait">
+    <img src="../../assets/avatars/pig-v1/background/cream.svg" alt="">
+    <img src="../../assets/avatars/pig-v1/base/pig.svg" alt="">
+    <img src="../../assets/avatars/pig-v1/bandana/grass.svg" alt="">
+  </template>
+  <template id="other">
+    <img src="../../assets/avatars/pig-v1/background/sage.svg" alt="">
+    <img src="../../assets/avatars/pig-v1/base/pig.svg" alt="">
+    <img src="../../assets/avatars/pig-v1/bandana/rose.svg" alt="">
+    <img src="../../assets/avatars/pig-v1/glasses/round-brown.svg" alt="">
+  </template>
+  <img id="coin" src="../../assets/moments/gold-coin.png" hidden alt="">
+  <script src="effects.js"></script>
+  <script src="preview.js"></script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="220 130 650 460" width="650" height="460">
+  <!-- Keep the original bank and gold coin. Only the bank gets the scene palette. -->
+  <defs>
+    <image id="bank-art" width="2172" height="724" xlink:href="pigpen-horizontal.png"/>
+    <clipPath id="silhouette">
+      <path d="M438 223 A60 58 0 1 1 550 234 L563 241 L561 283 L580 307 L609 317
+        L648 309 L684 294 L736 288 L759 288 L763 282
+        C779 300 783 314 811 318 C870 324 871 425 797 421
+        Q772 476 710 507 L705 549 C701 578 662 579 648 563
+        C637 584 595 583 586 562 Q582 554 579 539 Q527 547 478 538
+        C474 576 439 581 419 561 C402 586 358 579 355 548 L351 493
+        Q290 434 307 357 C244 359 233 293 279 274 C306 264 330 295 313 310
+        C305 319 289 315 293 304 C296 295 278 297 279 311 Q283 334 318 327
+        Q356 248 438 223Z"/>
+    </clipPath>
+    <clipPath id="coin">
+      <path d="M436 209 a60 58 0 1 1 102 40 H453 Q436 235 436 209Z"/>
+    </clipPath>
+    <filter id="pennysworth" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"
+            x="220" y="130" width="650" height="460">
+      <feColorMatrix type="matrix" values="1 0 0 0 .02  -.51 1.27 0 0 .176  -.42 0 1.08 0 .30  0 0 0 1 0"/>
+      <feColorMatrix type="saturate" values="0.84"/>
+    </filter>
+    <linearGradient id="temple" gradientUnits="userSpaceOnUse" x1="425" y1="92" x2="422" y2="196">
+      <stop stop-color="#f8bac4"/>
+      <stop offset=".7" stop-color="#f5b4be"/>
+      <stop offset="1" stop-color="#f6b6c1"/>
+    </linearGradient>
+    <linearGradient id="flap" gradientUnits="userSpaceOnUse" x1="395" y1="46" x2="412" y2="146">
+      <stop stop-color="#f7b1bf"/>
+      <stop offset=".44" stop-color="#f5a9b6"/>
+      <stop offset="1" stop-color="#ee97a7"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#silhouette)">
+    <use xlink:href="#bank-art" filter="url(#pennysworth)"/>
+    <use xlink:href="#bank-art" clip-path="url(#coin)"/>
+  </g>
+  <!-- The forehead covers the base of the far ear. -->
+  <g transform="translate(220 130)" stroke="#71323d" stroke-width="7.5" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#ee9cab" d="M456 108 C457 72 477 50 494 53 C521 55 532 87 520 138Z"/>
+    <path fill="#d36e86" stroke="none" d="M477 103 Q483 63 499 75 Q511 86 505 122Z"/>
+    <path fill="url(#temple)" stroke="none"
+          d="M348 115 C396 81 480 80 550 166 L543 170 L506 163 L465 173 L428 189 L391 198 L343 192 L321 167Z"/>
+    <path fill="none" d="M348 115 C396 81 480 80 550 166"/>
+  </g>
+  <!-- The band emerges behind the ear, curves into the knot and folds under the chin. -->
+  <g stroke="#71363c" stroke-width="7.5" stroke-linejoin="round" stroke-linecap="round" fill="#49852e">
+    <path d="M576 226 Q563 221 555 233
+             C511 290 501 363 541 426 L561 415
+             C524 365 531 299 575 247 Q574 236 576 226Z"/>
+    <path d="M564 236 C531 279 521 316 525 352" fill="none" stroke="#93bf68" stroke-width="4.5"/>
+    <path d="M542 428 Q514 385 459 397 Q473 432 528 436
+             Q490 448 478 483 Q529 483 551 439Z"/>
+    <path d="M554 413 Q630 484 769 458 Q736 498 657 521 Q600 505 545 435Z"/>
+    <path d="M562 426 Q638 480 745 467 Q635 500 562 426Z" fill="#38682a" stroke="none"/>
+    <path d="M543 405 Q562 403 568 422 Q571 439 549 447 Q528 446 526 429 Q525 414 543 405Z"/>
+    <path d="M482 405 Q502 404 515 415 M540 422 L546 417" fill="none" stroke="#95bd68" stroke-width="5"/>
+  </g>
+  <!-- Draw the near ear last so its folded edge covers the entire end of the band. -->
+  <g transform="translate(220 130)">
+    <path fill="url(#flap)" d="M382 157 C347 137 340 78 368 59 C391 43 439 64 454 114 Q417 118 382 157Z"/>
+    <path fill="none" stroke="#71323d" stroke-width="7.5" stroke-linecap="round"
+          d="M382 157 C347 137 340 78 368 59 C391 43 439 64 454 114"/>
+    <path fill="#d7738c" d="M384 136 C367 112 369 84 386 81 Q405 77 432 111 Q407 115 384 136Z"/>
+  </g>
+</svg>

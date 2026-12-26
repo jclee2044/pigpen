@@ -1,4 +1,4 @@
-"""Compose app icons from the existing stacked logo using installed rsvg-convert."""
+"""Build the transparent bank and stacked app icons with rsvg-convert."""
 from pathlib import Path
 import copy
 import struct
@@ -36,16 +36,35 @@ ET.SubElement(filter_node, tag('feFlood'), {
 ET.SubElement(filter_node, tag('feBlend'), {
     'in': 'SourceGraphic', 'in2': 'paper', 'mode': 'darken',
 })
+assets = ROOT / 'frontend/src/assets'
+bank = assets / 'pigpen-bank.svg'
+subprocess.run(['rsvg-convert', '-o', str(assets / 'pigpen-bank.png'), str(bank)], check=True)
+
+# The stacked layout uses the same original horizontal artwork as BrandLogo.
+# Reuse its embedded master so the finished icon has no external references.
 stacked = ET.parse(ROOT / 'design/logo-concepts-v11/pigpen-stacked.svg').getroot()
+bank_slot = stacked.find(tag('svg'))
+pig = ET.parse(bank).getroot()
+assert bank_slot.get('viewBox') == pig.get('viewBox')
+pig_defs = pig.find(tag('defs'))
+pig_defs.remove(pig_defs.find(tag('image')))
+for use in pig.iter(tag('use')):
+    use.set('{http://www.w3.org/1999/xlink}href', '#master')
+stacked.remove(bank_slot)
+bank_slot.remove(bank_slot.find(tag('use')))
+bank_slot.extend(pig)
 logo = ET.SubElement(svg, tag('g'), {
     'transform': 'translate(0 75)', 'filter': 'url(#pink-paper)',
 })
 for child in stacked:
     logo.append(copy.deepcopy(child))
+# Keep the kerchief and rosy highlights out of the lettering's paper filter.
+ET.SubElement(svg, tag('g'), {'transform': 'translate(0 75)'}).append(bank_slot)
 
 output = ROOT / 'frontend/public/icons'
 output.mkdir(parents=True, exist_ok=True)
 source = output / 'pigpen.svg'
+ET.indent(svg)
 source.write_bytes(ET.tostring(svg, encoding='utf-8', xml_declaration=True))
 
 

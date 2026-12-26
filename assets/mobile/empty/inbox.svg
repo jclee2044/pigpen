@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 168" role="img" aria-label="Pig napping on a sage pillow beside a closed envelope">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      #play:target .nap-pig { animation: settle 1350ms ease-out both; }
+      #play:target .nap-mail { animation: mail-settle 1350ms ease-out both; transform-origin: 172px 60px; }
+    }
+    @keyframes settle {
+      0% { transform: translateY(-5px); }
+      36% { transform: translateY(1px); }
+      68% { transform: translateY(-1.5px); }
+      100% { transform: translateY(0); }
+    }
+    @keyframes mail-settle {
+      0% { opacity: 0; transform: translate(5px, -8px) rotate(8deg); }
+      21% { opacity: 1; }
+      65%, 100% { opacity: 1; transform: translate(0, 0) rotate(0); }
+    }
+  </style>
+  <g id="play">
+    <path d="M34 112C27 81 59 53 90 46c41-10 42 5 68 4 33-2 50 27 46 52-4 25-28 42-68 43l-65 1c-18-1-32-14-37-34Z" fill="#e7edde"/>
+    <ellipse cx="118" cy="148" rx="83" ry="7" fill="#4f614b" opacity=".16"/>
+    <path d="M52 119q4-15 23-16h103q19 1 23 13 3 5 1 16-6 13-24 13H75q-19 0-23-13-3-6 0-13Z" fill="#cbd9bf" stroke="#627953" stroke-width="2.5"/>
+    <path d="M60 125q10 11 23 10h93q12 1 19-9" fill="none" stroke="#80936f" stroke-width="2" stroke-linecap="round"/>
+    <g class="nap-pig">
+      <g stroke="#71363c" stroke-width="2.4" stroke-linecap="round">
+        <path d="M171 105c14 2 23-6 18-12-4-5-10 0-6 3" fill="none"/>
+        <path d="M105 101c9-17 37-22 56-13 15 6 23 20 8 32-20 13-51 10-69 2Z" fill="#f7a9b8"/>
+        <path d="M145 114q12-1 15 5 0 5-9 6l-17-1" fill="#ef8fa2"/>
+      </g>
+      <g transform="translate(96 97) rotate(-19) scale(0.29) translate(-256 -219)" stroke="#71363c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M151 179 C113 156 115 105 147 94 Q177 84 207 118 M306 115 Q335 66 361 94 C384 121 370 160 353 180" fill="#f7a9b8" />
+        <path d="M147 139 Q139 109 161 112 L187 131 Z M327 128 Q348 98 356 117 L353 145 Z" fill="#ef7e96" stroke="none" />
+        <path d="M123 229 C120 159 173 120 247 118 C325 111 385 157 389 227 C393 295 337 330 259 332 C182 335 126 304 123 229 Z" fill="#ffb4c3" />
+        <path d="M218 138 Q249 128 279 132" fill="none" stroke-width="12" />
+        <path d="M218 135 Q248 126 279 129" fill="none" stroke="#a45362" stroke-width="4" />
+        <ellipse cx="164" cy="257" rx="22" ry="15" fill="#f68ca3" stroke="none" />
+        <ellipse cx="348" cy="257" rx="22" ry="15" fill="#f68ca3" stroke="none" />
+        <path d="M158 253 L154 261 M170 253 L166 261 M342 253 L338 261 M354 253 L350 261" fill="none" stroke="#e56683" stroke-width="3" />
+        <ellipse cx="256" cy="253" rx="38" ry="27" fill="#f48da3" stroke-width="5" />
+        <ellipse cx="242" cy="253" rx="5" ry="9" fill="#9b475a" stroke="none" />
+        <ellipse cx="270" cy="253" rx="5" ry="9" fill="#9b475a" stroke="none" />
+        <path d="M161 171 L169 163 M181 153 L185 150" fill="none" stroke="#ffe2e8" stroke-width="9" />
+        <path d="M193 225q12 11 25 0m76 0q12 11 25 0m-73 69q10 5 21 0" fill="none" stroke-width="6"/>
+      </g>
+    </g>
+    <g class="nap-mail">
+      <g transform="rotate(10 172 60)" stroke="#6b805e" stroke-width="1.9" stroke-linejoin="round">
+        <rect x="154" y="45" width="37" height="27" rx="5" fill="#fcf9ed"/>
+        <path d="m156 48 16 12 17-12" fill="none"/>
+        <path d="m167 61 4 4 7-8" fill="none" stroke="#50804b" stroke-linecap="round"/>
+      </g>
+    </g>
+    <path d="M61 52v9m-4.5-4.5h9M119 48v7m-3.5-3.5h7" stroke="#778b65" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+</svg>

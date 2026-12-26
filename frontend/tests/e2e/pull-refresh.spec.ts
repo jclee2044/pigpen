@@ -52,6 +52,7 @@ test('short, horizontal, cancelled and scrolled gestures do not trigger refresh'
  await seed(page,request,'Gesture actor')
  const firstPull=page.waitForResponse(r=>r.url().includes('/sync/pull'))
  await page.goto('/profiles');await firstPull
+ await expect(page.getByTestId('selected-profile')).toHaveText('Gesture actor')
  let pulls=0
  page.on('request',r=>{if(r.url().includes('/sync/pull'))pulls++})
  for(const [x,y,finish] of [[180,260,'touchend'],[320,240,'touchend'],[180,400,'touchcancel']] as const){
@@ -70,6 +71,7 @@ test('real touch pulls from the logo repeat reliably without changing document h
  await seed(page,request,'Real touch actor')
  const firstPull=page.waitForResponse(r=>r.url().includes('/sync/pull'))
  await page.goto('/profiles');await firstPull
+ await expect(page.getByTestId('selected-profile')).toHaveText('Real touch actor')
  const cdp=await page.context().newCDPSession(page)
  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1})
  let pulls=0
@@ -103,8 +105,8 @@ test('initial select or create profile page never captures a refresh pull',async
  const snapshot=await (await request.get('/api/v1/sync/snapshot')).json()
  if(!snapshot.records.household.length)await command(request,'household.initialize',{name:'Entry household'})
  await command(request,'user.create',{name:'Entry pull actor'})
- const firstPull=page.waitForResponse(r=>r.url().includes('/sync/pull'))
- await page.goto('/');await firstPull
+ const firstSnapshot=page.waitForResponse(r=>r.url().includes('/sync/snapshot'))
+ await page.goto('/');await firstSnapshot
  await expect(page.getByRole('heading',{name:'Choose or create your profile'})).toBeVisible()
  let pulls=0
  page.on('request',r=>{if(r.url().includes('/sync/pull'))pulls++})
@@ -125,7 +127,7 @@ test('header stays anchored while bottom navigation resets a scrolled page',asyn
  await expect(header).toHaveCSS('position','fixed')
  expect(await header.evaluate(el=>el.closest('.refresh-content'))).toBeNull()
  for(const inset of [0,47]){
-  for(const destination of ['Budget','Purchases','Approvals','Wish Lists','Home']){
+  for(const destination of ['Budget','Purchases','Requests','Home']){
    await page.goto('/profiles')
    await page.addStyleTag({content:`:root{--safe-area-top:${inset}px}main:has(.profile-grid){min-height:1800px}`})
    await expect(header).toBeVisible()
@@ -158,4 +160,44 @@ test('header stays anchored while bottom navigation resets a scrolled page',asyn
  await expect(header).toHaveCSS('height','127px')
  const contentTop=await page.locator('main').evaluate(el=>el.getBoundingClientRect().top)
  expect(contentTop).toBe(127)
+})
+
+test('standalone status-bar color preserves the original masthead while scrolling', async ({ browser, baseURL, request }, info) => {
+ const launch=info.project.use.launchOptions
+ const context=await browser.browserType().launchPersistentContext('', {
+  ...launch, baseURL, viewport:{width:390,height:844},
+  ignoreDefaultArgs:['--no-startup-window'],
+  args:[...(launch?.args ?? []), '--app='+baseURL+'/purchases'],
+ })
+ try {
+  const page=context.pages()[0]!
+  await page.waitForURL('**/purchases')
+  expect(await page.evaluate(()=>matchMedia('(display-mode: standalone)').matches)).toBe(true)
+  const surface=page.locator('body > .status-bar-color')
+  await expect(surface).toHaveCSS('background-color','rgb(242, 221, 228)')
+  await expect(surface).toHaveCSS('background-clip','text')
+  await expect(surface).toHaveCSS('pointer-events','none')
+  await expect(surface).toHaveAttribute('aria-hidden','true')
+  await seed(page,request,'Masthead actor')
+  await page.goto('/purchases')
+  const header=page.locator('.app-header')
+  for(const inset of [0,47,62]){
+   await page.evaluate(value=>document.documentElement.style.setProperty('--safe-area-top',value+'px'),inset)
+   await page.evaluate(()=>scrollTo(0,0))
+   await expect(header).toHaveCSS('height',(70+inset)+'px')
+   await expect(header).toHaveCSS('padding-top',inset+'px')
+   expect((await page.locator('main').boundingBox())!.y).toBe(70+inset)
+   const before=await header.locator('.brand-logo').boundingBox()
+   await page.evaluate(()=>scrollTo(0,180))
+   await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(0)
+   expect(await header.locator('.brand-logo').boundingBox()).toEqual(before)
+   const edge=await surface.boundingBox()
+   expect(edge).toMatchObject({x:0,y:0,width:390})
+   expect(edge!.height).toBeGreaterThan(10)
+  }
+  await header.getByRole('button',{name:'Our household'}).click()
+  await expect(header.getByRole('link',{name:'Settings',exact:true})).toBeVisible()
+ } finally {
+  await context.close()
+ }
 })

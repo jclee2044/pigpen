@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 168" role="img" aria-label="Pig hugging a heart-sealed envelope">
+  <circle cx="124" cy="79" r="62" fill="#f7e2e9"/>
+  <ellipse cx="121" cy="151" rx="70" ry="6" fill="#794155" opacity=".15"/>
+  <g transform="translate(127 66) rotate(4) scale(0.3) translate(-256 -219)" stroke="#71363c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M151 384 C91 405 81 360 105 352 C125 345 137 371 115 374" fill="#f49bab" />
+    <path d="M176 306 C145 340 139 403 159 447 Q185 475 256 470 Q330 476 353 447 C375 403 355 341 333 306 Z" fill="#f7a9b8" />
+    <ellipse cx="164" cy="429" rx="35" ry="39" fill="#ef8fa2" />
+    <ellipse cx="348" cy="429" rx="35" ry="39" fill="#ef8fa2" />
+    <path d="M205 379 L208 450 Q212 478 240 468 L249 390 M307 379 L304 450 Q300 478 272 468 L263 390" fill="#f7a9b8" />
+    <path d="M208 448 Q224 441 240 450 L240 468 Q218 476 208 458 M272 450 Q288 441 304 448 L304 458 Q294 476 272 468" fill="#d96f87" />
+    <path d="M151 179 C113 156 115 105 147 94 Q177 84 207 118 M306 115 Q335 66 361 94 C384 121 370 160 353 180" fill="#f7a9b8" />
+    <path d="M147 139 Q139 109 161 112 L187 131 Z M327 128 Q348 98 356 117 L353 145 Z" fill="#ef7e96" stroke="none" />
+    <path d="M123 229 C120 159 173 120 247 118 C325 111 385 157 389 227 C393 295 337 330 259 332 C182 335 126 304 123 229 Z" fill="#ffb4c3" />
+    <path d="M218 138 Q249 128 279 132" fill="none" stroke-width="12" />
+    <path d="M218 135 Q248 126 279 129" fill="none" stroke="#a45362" stroke-width="4" />
+    <ellipse cx="164" cy="257" rx="22" ry="15" fill="#f68ca3" stroke="none" />
+    <ellipse cx="348" cy="257" rx="22" ry="15" fill="#f68ca3" stroke="none" />
+    <path d="M158 253 L154 261 M170 253 L166 261 M342 253 L338 261 M354 253 L350 261" fill="none" stroke="#e56683" stroke-width="3" />
+    <ellipse cx="256" cy="253" rx="38" ry="27" fill="#f48da3" stroke-width="5" />
+    <ellipse cx="242" cy="253" rx="5" ry="9" fill="#9b475a" stroke="none" />
+    <ellipse cx="270" cy="253" rx="5" ry="9" fill="#9b475a" stroke="none" />
+    <path d="M161 171 L169 163 M181 153 L185 150" fill="none" stroke="#ffe2e8" stroke-width="9" />
+    <path d="M193 226q12-17 25 0m76 0q12-17 25 0" fill="none" stroke-width="6"/>
+    <path d="M231 291q27 5 50-2-5 23-26 23-15 0-24-21Z" fill="#8a424e" stroke-width="4"/>
+    <path d="M247 308q9-10 19-2" fill="none" stroke="#f49bab" stroke-width="4"/>
+  </g>
+  <g transform="rotate(9 122 113)" stroke="#975775" stroke-width="2.2" stroke-linejoin="round">
+    <rect x="75" y="90" width="93" height="54" rx="7" fill="#f8dbeb"/>
+    <path d="m77 137 32-30m56 30-29-30" fill="none"/>
+    <path d="m77 94 42 30a6 6 0 0 0 7 0l39-30" fill="#fff1f5"/>
+    <path d="M123 125q-11-7-11-13 0-7 6-7 3 0 5 3 2-3 5-3 6 0 6 7 0 6-11 13Z" fill="#be658c" stroke="#965071" stroke-width="1.5"/>
+  </g>
+  <g stroke="#71363c" stroke-width="2.2" fill="#f7a9b8">
+    <path d="M77 108q-5-4-10 1l3 7q3 5 10 2l7-4q2-4-3-7Z"/>
+    <path d="M167 118q7-4 10 1l-4 8q-4 4-9 1l-5-3q-2-5 3-7Z"/>
+  </g>
+  <path d="M178 61q-8-6-8-10 0-5 4-5 3 0 4 3 1-3 4-3 4 0 4 5 0 4-8 10Z" fill="#e8a9c2" stroke="#a85373" stroke-width="1.5"/>
+  <path d="M58 64h12m-6-6v12M194 80h9m-4.5-4.5v9" stroke="#a85373" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

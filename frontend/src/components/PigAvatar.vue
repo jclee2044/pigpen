@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { Avatar } from '../api/generated'
 const props = withDefaults(defineProps<{ avatar?: Avatar; size?: number; label?: string }>(),{size:44,label:'Pig avatar'})
-const files = import.meta.glob('../../../assets/avatars/pig-v1/**/*.svg',{eager:true,query:'?url',import:'default'}) as Record<string,string>
+const files = import.meta.glob(['../../../assets/avatars/pig-v1/**/*.svg','!../../../assets/avatars/pig-v1/contact-sheet.svg'],{eager:true,query:'?url',import:'default'}) as Record<string,string>
 const defaults = {background:'cream',bandana:'grass',glasses:'none',hat:'none',eyelashes:'none'}
 const layers = computed(()=>{
  const value={...defaults,...props.avatar}

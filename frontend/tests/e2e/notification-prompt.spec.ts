@@ -25,7 +25,7 @@ test('first entry asks once, supports dismissal, and explains privacy in setting
  await page.setViewportSize({width:390,height:844})
  await page.screenshot({path:info.outputPath('prompt-phone.png')})
  await page.getByRole('button',{name:'Not now',exact:true}).click()
- await page.reload();await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible()
+ await page.reload();await expect(page.getByRole('heading',{name:'Home',exact:true})).toBeVisible()
  await expect(prompt).not.toBeVisible()
  await page.goto('/settings')
  const toggle=page.getByRole('switch',{name:'Push notifications',exact:true})
@@ -42,7 +42,7 @@ test('permission is requested only on Enable, denial remains dismissible',async(
  expect(await page.evaluate(()=>Reflect.get(window,'pushPromptTest').calls)).toBe(1)
  await page.keyboard.press('Escape')
  await expect(page.getByRole('dialog')).not.toBeVisible()
- await page.reload();await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible()
+ await page.reload();await expect(page.getByRole('heading',{name:'Home',exact:true})).toBeVisible()
  await expect(page.getByRole('dialog')).not.toBeVisible()
 })
 

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 168" role="img" aria-label="Pig holding a magnifying glass by its handle and looking through it">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      #play:target .search-grip { animation: inspect 1120ms ease-in-out both; transform-origin: 110px 123px; }
+      #play:target .search-eyes { animation: blink 1120ms linear both; transform-box: fill-box; transform-origin: center; }
+    }
+    @keyframes inspect {
+      0% { transform: rotate(11deg); }
+      36%, 55% { transform: rotate(-4deg); }
+      77% { transform: rotate(2deg); }
+      100% { transform: rotate(0); }
+    }
+    @keyframes blink {
+      0%, 53%, 69%, 100% { transform: scaleY(1); }
+      60%, 63% { transform: scaleY(.12); }
+    }
+  </style>
+  <g id="play">
+    <path d="M34 82c12-26 53-44 93-40 37 3 64 17 72 39 10 31-8 60-46 65H77c-34-3-57-30-43-64Z" fill="#e8ecf6"/>
+    <ellipse cx="119" cy="153" rx="80" ry="6" fill="#4a5879" opacity=".15"/>
+    <g transform="translate(90 81) rotate(5) scale(0.29) translate(-256 -219)" stroke="#71363c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M151 384 C91 405 81 360 105 352 C125 345 137 371 115 374" fill="#f49bab" />
+        <path d="M176 306 C145 340 139 403 159 447 Q185 475 256 470 Q330 476 353 447 C375 403 355 341 333 306 Z" fill="#f7a9b8" />
+        <ellipse cx="164" cy="429" rx="35" ry="39" fill="#ef8fa2" />
+        <ellipse cx="348" cy="429" rx="35" ry="39" fill="#ef8fa2" />
+        <path d="M205 379 L208 450 Q212 478 240 468 L249 390" fill="#f7a9b8" />
+        <path d="M208 448 Q224 441 240 450 L240 468 Q218 476 208 458" fill="#d96f87" />
+        <path d="M151 179 C113 156 115 105 147 94 Q177 84 207 118 M306 115 Q335 66 361 94 C384 121 370 160 353 180" fill="#f7a9b8" />
+        <path d="M147 139 Q139 109 161 112 L187 131 Z M327 128 Q348 98 356 117 L353 145 Z" fill="#ef7e96" stroke="none" />
+        <path d="M123 229 C120 159 173 120 247 118 C325 111 385 157 389 227 C393 295 337 330 259 332 C182 335 126 304 123 229 Z" fill="#ffb4c3" />
+        <path d="M218 138 Q249 128 279 132" fill="none" stroke-width="12" />
+        <path d="M218 135 Q248 126 279 129" fill="none" stroke="#a45362" stroke-width="4" />
+        <ellipse cx="164" cy="257" rx="22" ry="15" fill="#f68ca3" stroke="none" />
+        <ellipse cx="348" cy="257" rx="22" ry="15" fill="#f68ca3" stroke="none" />
+        <path d="M158 253 L154 261 M170 253 L166 261 M342 253 L338 261 M354 253 L350 261" fill="none" stroke="#e56683" stroke-width="3" />
+        <ellipse cx="256" cy="253" rx="38" ry="27" fill="#f48da3" stroke-width="5" />
+        <ellipse cx="242" cy="253" rx="5" ry="9" fill="#9b475a" stroke="none" />
+        <ellipse cx="270" cy="253" rx="5" ry="9" fill="#9b475a" stroke="none" />
+        <path d="M161 171 L169 163 M181 153 L185 150" fill="none" stroke="#ffe2e8" stroke-width="9" />
+        <path d="M187 193q13-10 26-1m83 5q12 1 24-8" fill="none" stroke-width="5"/>
+        <g class="search-eyes">
+          <g fill="#41272b" stroke="none"><ellipse cx="211" cy="224" rx="10" ry="13"/><ellipse cx="313" cy="222" rx="10" ry="13"/></g>
+          <path d="M214 219h.1m102-2h.1" stroke="#fff" stroke-width="7"/>
+        </g>
+        <ellipse cx="267" cy="297" rx="11" ry="8" fill="#a75d69" stroke-width="4"/>
+      </g>
+    <g class="search-grip">
+      <path d="M110 124q14-7 18-17l5-7 11 7-3 10q-7 13-23 16" fill="#f7a9b8" stroke="#71363c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="m122 94 27 25a4.5 4.5 0 0 1-6 7l-28-26Z" fill="#9eafce" stroke="#586a92" stroke-width="2.6" stroke-linejoin="round"/>
+      <circle cx="108" cy="80" r="23" fill="#f2f8ff" fill-opacity=".24" stroke="#596b95" stroke-width="4"/>
+      <circle cx="108" cy="80" r="19" fill="none" stroke="#aebfdb" stroke-width="1.4"/>
+      <path d="M96 73q3-7 11-9" fill="none" stroke="#f8fbff" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M131 103q3-3 6-.5l7 5q4 3 1 7l-2 2q-3 2-6-1l-6-5q-4-4 0-7.5Z" fill="#f49bab" stroke="#71363c" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="m139 107-2.8 3.5" fill="none" stroke="#71363c" stroke-width="1.4" stroke-linecap="round"/>
+    </g>
+    <path d="M163 70h39l-14 14v12l-10 5V84Z" fill="#d2deef" stroke="#687bac" stroke-width="2.3" stroke-linejoin="round"/>
+    <path d="M165 108h34m-29 8h24m-23-60h8m-4-4v8M208 91h7m-3.5-3.5v7" fill="none" stroke="#687bac" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+</svg>

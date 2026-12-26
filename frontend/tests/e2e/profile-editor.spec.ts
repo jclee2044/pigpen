@@ -46,6 +46,16 @@ test('profile card links open a full editor; edits persist and deletion requires
 
 test('last active profile cannot be deleted; offline editing is disabled',async({page,request,context})=>{
  const user=await seed(page,request,'Last profile')
+ // Force a first-load snapshot so the single-profile fixture applies on a warm device.
+ await page.evaluate(async()=>new Promise<void>((resolve,reject)=>{
+  const request=indexedDB.open('pigpen-v1')
+  request.onsuccess=()=>{
+   const tx=request.result.transaction('meta','readwrite')
+   tx.objectStore('meta').delete('cache')
+   tx.oncomplete=()=>{request.result.close();resolve()}
+   tx.onabort=()=>reject(tx.error)
+  }
+ }))
  await page.route('**/api/v1/sync/snapshot',async route=>{
   const response=await route.fetch(),snapshot=await response.json()
   snapshot.records.users=snapshot.records.users.filter((row:{id:string})=>row.id===user.id)

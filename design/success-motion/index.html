@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Success animations · PigPen</title>
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol viewBox="0 0 24 24" id="replay"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+    <symbol viewBox="0 0 24 24" id="moon"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></symbol>
+    <symbol viewBox="0 0 24 24" id="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  </svg>
+  <header><div class="wrap">
+    <img class="logo" src="../../frontend/src/assets/pigpen-horizontal.png" width="153" height="51" alt="PigPen">
+    <button id="theme" aria-pressed="false"><svg aria-hidden="true"><use href="#moon"/></svg>Dark mode</button>
+  </div></header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>Success animations</h1>
+      <button class="primary" id="both"><svg aria-hidden="true"><use href="#replay"/></svg>Replay both</button>
+    </div>
+    <div class="pair">
+      <article aria-labelledby="coins">
+        <div class="stage gold">
+          <canvas width="1000" height="595" aria-hidden="true"></canvas>
+          <div class="confirmation"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="m5 12 4 4L19 6"/></svg><span>Purchase recorded</span></div>
+        </div>
+        <div class="caption">
+          <div><h2 id="coins">Flying coins</h2><p>Three coins land with a little bounce.</p></div>
+          <button class="again" aria-label="Replay flying coins"><svg aria-hidden="true"><use href="#replay"/></svg></button>
+        </div>
+      </article>
+      <article aria-labelledby="confetti">
+        <div class="stage pink">
+          <canvas width="1000" height="595" aria-hidden="true"></canvas>
+          <div class="confirmation"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="m5 12 4 4L19 6"/></svg><span>Approval sent</span></div>
+        </div>
+        <div class="caption">
+          <div><h2 id="confetti">Confetti jump</h2><p>Sir Pennysworth leaps into a burst of confetti.</p></div>
+          <button class="again" aria-label="Replay confetti jump"><svg aria-hidden="true"><use href="#replay"/></svg></button>
+        </div>
+      </article>
+    </div>
+    <div class="controls">
+      <label class="scenario">Message
+        <select id="message">
+          <option value="pair">Both examples</option>
+          <option>Purchase recorded</option>
+          <option>Approval sent</option>
+          <option>Request sent</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="slow">Half speed</label>
+      <label><input type="checkbox" id="reduced">Reduced motion</label>
+    </div>
+  </main>
+  <img hidden id="coin" src="../../assets/moments/gold-coin.png" alt="">
+  <script src="art.js"></script>
+  <script src="motion.js"></script>
+  <script src="preview.js"></script>
+</body>
+</html>
