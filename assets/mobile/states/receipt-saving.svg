@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 168" role="img" aria-label="Pig filing a receipt">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      #active:target .file-paper { animation: file-receipt 1700ms ease-in-out infinite; transform-origin: 147px 89px; }
+      #active:target .file-tab { animation: file-accent 1700ms ease-in-out infinite; }
+    }
+    @keyframes file-receipt {
+      0%, 100% { transform: translateY(-5px) rotate(-4deg); }
+      48%, 70% { transform: translateY(10px) rotate(1deg); }
+    }
+    @keyframes file-accent {
+      0%, 100% { opacity: .5; }
+      48%, 70% { opacity: 1; }
+    }
+  </style>
+  <g id="active">
+    <path d="M35 96c1-32 37-59 80-59 37 1 78 20 90 50 9 24-2 47-25 56H69c-21-4-35-26-34-47Z" fill="#e7edde"/>
+    <ellipse cx="120" cy="151" rx="90" ry="6" fill="#516747" opacity=".16"/>
+    <g transform="translate(77 80) scale(.265) translate(-256 -219)" fill="none" stroke="#71363c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M151 384 C91 405 81 360 105 352 C125 345 137 371 115 374" fill="#f49bab" />
+      <path d="M176 306 C145 340 139 403 159 447 Q185 475 256 470 Q330 476 353 447 C375 403 355 341 333 306 Z" fill="#f7a9b8" />
+      <ellipse cx="164" cy="429" rx="35" ry="39" fill="#ef8fa2" />
+      <ellipse cx="348" cy="429" rx="35" ry="39" fill="#ef8fa2" />
+      <path d="M151 179 C113 156 115 105 147 94 Q177 84 207 118 M306 115 Q335 66 361 94 C384 121 370 160 353 180" fill="#f7a9b8" />
+      <path d="M147 139 Q139 109 161 112 L187 131 Z M327 128 Q348 98 356 117 L353 145 Z" fill="#ef7e96" stroke="none" />
+      <path d="M123 229 C120 159 173 120 247 118 C325 111 385 157 389 227 C393 295 337 330 259 332 C182 335 126 304 123 229 Z" fill="#ffb4c3" />
+      <path d="M218 138 Q249 128 279 132" fill="none" stroke-width="12" />
+      <path d="M218 135 Q248 126 279 129" fill="none" stroke="#a45362" stroke-width="4" />
+      <ellipse cx="164" cy="257" rx="22" ry="15" fill="#f68ca3" stroke="none" />
+      <ellipse cx="348" cy="257" rx="22" ry="15" fill="#f68ca3" stroke="none" />
+      <path d="M158 253 L154 261 M170 253 L166 261 M342 253 L338 261 M354 253 L350 261" fill="none" stroke="#e56683" stroke-width="3" />
+      <path d="M191 199 Q202 189 214 195 M298 195 Q310 188 321 199" fill="none" stroke-width="5" />
+      <ellipse cx="205" cy="224" rx="11" ry="14" fill="#41272b" stroke="none" />
+      <ellipse cx="307" cy="224" rx="11" ry="14" fill="#41272b" stroke="none" />
+      <ellipse cx="208" cy="219" rx="3.5" ry="4" fill="#fff" stroke="none" />
+      <ellipse cx="310" cy="219" rx="3.5" ry="4" fill="#fff" stroke="none" />
+      <ellipse cx="256" cy="253" rx="38" ry="27" fill="#f48da3" stroke-width="5" />
+      <ellipse cx="242" cy="253" rx="5" ry="9" fill="#9b475a" stroke="none" />
+      <ellipse cx="270" cy="253" rx="5" ry="9" fill="#9b475a" stroke="none" />
+      <path d="M239 293 Q257 309 277 290" fill="none" stroke-width="5" />
+      <path d="M161 171 L169 163 M181 153 L185 150" fill="none" stroke="#ffe2e8" stroke-width="9" />
+    </g>
+    <path d="M111 93V77a7 7 0 0 1 7-7h24l10 9h41q7 0 7 7v52H112Z" fill="#bdcfad" stroke="#647955" stroke-width="2.5" stroke-linejoin="round"/>
+    <g class="file-paper" stroke="#986750" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M130 57h43v58l-5-4-5 4-5-4-5 4-5-4-5 4-5-4-8 4Z" fill="#fff8ed"/>
+      <path d="M138 68h24m-24 9h19m-19 9h27m-27 9h17" stroke="#af806a" stroke-width="1.8"/>
+    </g>
+    <path d="M117 98h84q4 0 3 5l-6 32q-2 8-8 8h-69q-6 0-8-7l-5-27q-2-11 9-11Z" fill="#dce8ce" stroke="#647955" stroke-width="2.5" stroke-linejoin="round"/>
+    <path class="file-tab" d="M145 116h23m-19 7h15" fill="none" stroke="#6f875f" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M93 105q12-1 17-7 4-4 9-2 6 3 3 7l-7 7-15 6" fill="#f7a9b8" stroke="#71363c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M190 54h13m-6.5-6.5v13" stroke="#6c835e" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

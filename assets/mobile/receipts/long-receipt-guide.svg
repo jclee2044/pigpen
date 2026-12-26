@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 182" role="img" aria-labelledby="title description">
+  <title id="title">Scanning a long receipt</title>
+  <desc id="description">Start with the top and both edges of the receipt in the frame. Move the phone toward the bottom while keeping the edges visible.</desc>
+  <defs>
+    <clipPath id="left-screen"><rect x="48" y="29" width="78" height="120" rx="9"/></clipPath>
+    <clipPath id="right-screen"><rect x="194" y="29" width="78" height="120" rx="9"/></clipPath>
+    <g id="phone">
+      <rect x="42" y="15" width="90" height="152" rx="16" fill="#f5d9e2" stroke="#70394d" stroke-width="2.2"/>
+      <rect x="48" y="29" width="78" height="120" rx="9" fill="#4a343c"/>
+      <path d="M78 22h18m-15 137h12" stroke="#814457" stroke-width="2.3" stroke-linecap="round"/>
+    </g>
+    <g id="paper" stroke-linejoin="round">
+      <path d="M0 0h44v126l-5 4-6-4-6 4-6-4-6 4-6-4-5 4-4-4Z" fill="#fffbf0" stroke="#986750" stroke-width="1.3"/>
+      <g fill="none" stroke="#9e7360" stroke-width="1.6" stroke-linecap="round">
+        <path d="M13 9h18M7 21h14m6 0h10m-30 9h18m5 0h7m-30 9h13m9 0h8m-30 9h16m5 0h9m-30 9h19m4 0h7m-30 9h11m9 0h10m-30 9h17m5 0h8m-30 9h13m9 0h8m-30 9h17m5 0h8m-30 9h11m9 0h10m-30 12h16m5 0h9"/>
+      </g>
+    </g>
+    <path id="corners" d="M63 53V42h11m26 0h11v11m-48 68v11h11m26 0h11v-11" fill="none" stroke="#f2a9bf" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </defs>
+  <use href="#phone"/>
+  <use href="#phone" x="146"/>
+  <g clip-path="url(#left-screen)"><use href="#paper" x="65" y="46"/></g>
+  <g clip-path="url(#right-screen)"><use href="#paper" x="211" y="-1"/></g>
+  <use href="#corners"/>
+  <use href="#corners" x="146"/>
+  <path d="M143 63c19 3 32 18 32 37v10m-8-7 8 8 8-8" fill="none" stroke="#a94665" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 168" role="img" aria-label="Pig sending a receipt photo">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      #active:target .photo { animation: pass-photo 1600ms ease-in-out infinite; transform-origin: 144px 96px; }
+      #active:target .signal { animation: send-signal 1600ms ease-in-out infinite; }
+    }
+    @keyframes pass-photo {
+      0%, 100% { transform: translate(-4px, 3px) rotate(-7deg); }
+      48%, 65% { transform: translate(8px, -3px) rotate(4deg); }
+    }
+    @keyframes send-signal {
+      0%, 100% { opacity: .48; }
+      48%, 65% { opacity: 1; }
+    }
+  </style>
+  <g id="active">
+    <path d="M34 90c7-36 43-56 82-54 43 2 79 21 89 52 8 23-4 47-20 55H69c-26-7-40-27-35-53Z" fill="#f6e7ee"/>
+    <ellipse cx="120" cy="151" rx="90" ry="6" fill="#784154" opacity=".16"/>
+    <g transform="translate(77 80) scale(.265) translate(-256 -219)" fill="none" stroke="#71363c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M151 384 C91 405 81 360 105 352 C125 345 137 371 115 374" fill="#f49bab" />
+      <path d="M176 306 C145 340 139 403 159 447 Q185 475 256 470 Q330 476 353 447 C375 403 355 341 333 306 Z" fill="#f7a9b8" />
+      <ellipse cx="164" cy="429" rx="35" ry="39" fill="#ef8fa2" />
+      <ellipse cx="348" cy="429" rx="35" ry="39" fill="#ef8fa2" />
+      <path d="M151 179 C113 156 115 105 147 94 Q177 84 207 118 M306 115 Q335 66 361 94 C384 121 370 160 353 180" fill="#f7a9b8" />
+      <path d="M147 139 Q139 109 161 112 L187 131 Z M327 128 Q348 98 356 117 L353 145 Z" fill="#ef7e96" stroke="none" />
+      <path d="M123 229 C120 159 173 120 247 118 C325 111 385 157 389 227 C393 295 337 330 259 332 C182 335 126 304 123 229 Z" fill="#ffb4c3" />
+      <path d="M218 138 Q249 128 279 132" fill="none" stroke-width="12" />
+      <path d="M218 135 Q248 126 279 129" fill="none" stroke="#a45362" stroke-width="4" />
+      <ellipse cx="164" cy="257" rx="22" ry="15" fill="#f68ca3" stroke="none" />
+      <ellipse cx="348" cy="257" rx="22" ry="15" fill="#f68ca3" stroke="none" />
+      <path d="M158 253 L154 261 M170 253 L166 261 M342 253 L338 261 M354 253 L350 261" fill="none" stroke="#e56683" stroke-width="3" />
+      <path d="M191 199 Q202 189 214 195 M298 195 Q310 188 321 199" fill="none" stroke-width="5" />
+      <ellipse cx="205" cy="224" rx="11" ry="14" fill="#41272b" stroke="none" />
+      <ellipse cx="307" cy="224" rx="11" ry="14" fill="#41272b" stroke="none" />
+      <ellipse cx="208" cy="219" rx="3.5" ry="4" fill="#fff" stroke="none" />
+      <ellipse cx="310" cy="219" rx="3.5" ry="4" fill="#fff" stroke="none" />
+      <ellipse cx="256" cy="253" rx="38" ry="27" fill="#f48da3" stroke-width="5" />
+      <ellipse cx="242" cy="253" rx="5" ry="9" fill="#9b475a" stroke="none" />
+      <ellipse cx="270" cy="253" rx="5" ry="9" fill="#9b475a" stroke="none" />
+      <path d="M239 293 Q257 309 277 290" fill="none" stroke-width="5" />
+      <path d="M161 171 L169 163 M181 153 L185 150" fill="none" stroke="#ffe2e8" stroke-width="9" />
+    </g>
+    <path d="M89 111q19-12 28-21 5-5 11 0 4 6-1 10l-29 24" fill="#f7a9b8" stroke="#71363c" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="165" y="53" width="43" height="83" rx="8" fill="#f3d6e2" stroke="#97617a" stroke-width="2.5"/>
+    <rect x="171" y="64" width="31" height="55" rx="4" fill="#fff5f7" stroke="#c88fa3" stroke-width="1.5"/>
+    <path d="M181 58h12m-13 71h13" stroke="#97617a" stroke-width="1.9" stroke-linecap="round"/>
+    <g class="photo" stroke="#925663" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="112" y="68" width="42" height="53" rx="5" fill="#fff6e9"/>
+      <path d="M122 79h20m-20 8h13m4 0h4m-21 8h17m-17 8h12m4 0h5" stroke="#b5836c" stroke-width="1.9"/>
+      <path d="M113 109q5-6 9-2l2 5q1 5-4 7l-8-2q-3-3 1-8Z" fill="#f49bab" stroke="#71363c"/>
+    </g>
+    <path class="signal" d="M155 53q13-14 27-10m-16-4 14 4-7 10m-17 69h-8m20 15h-11" fill="none" stroke="#a94665" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

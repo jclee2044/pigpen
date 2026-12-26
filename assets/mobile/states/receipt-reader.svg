@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 168" role="img" aria-label="Pig reading down the lines of a receipt">
+  <style>
+    #active:target { --reading-cycles: infinite; }
+    @media (prefers-reduced-motion: no-preference) {
+      :is(#play, #active):target .line-marker { animation: read-line 1600ms ease-in-out var(--reading-cycles, 2) both; }
+      :is(#play, #active):target .reader-head { animation: read-nod 1600ms ease-in-out var(--reading-cycles, 2) both; transform-box: fill-box; transform-origin: center 83%; }
+      :is(#play, #active):target .reader-gaze { animation: read-gaze 1600ms ease-in-out var(--reading-cycles, 2) both; }
+    }
+    @keyframes read-line {
+      0%, 18% { opacity: .9; transform: translateY(0); }
+      35%, 50% { opacity: .9; transform: translateY(12px); }
+      68%, 85% { opacity: .9; transform: translateY(24px); }
+      100% { opacity: 0; transform: translateY(34px); }
+    }
+    @keyframes read-nod {
+      0%, 18%, 100% { transform: rotate(-3deg); }
+      38%, 53% { transform: rotate(1deg); }
+      70%, 85% { transform: rotate(5deg) translateY(3px); }
+    }
+    @keyframes read-gaze {
+      0%, 18%, 100% { transform: translate(0,0); }
+      35%, 50% { transform: translate(3px, 4px); }
+      68%, 85% { transform: translate(1px, 9px); }
+    }
+  </style>
+  <g id="active">
+    <g id="play">
+      <path d="M29 97c-1-33 24-53 54-61 45-12 87-2 111 22 28 29 18 70-17 86H67c-20-3-35-21-38-47Z" fill="#f6e6dc"/>
+      <ellipse cx="120" cy="151" rx="89" ry="6" fill="#7a5243" opacity=".16"/>
+      <g transform="translate(84 75) rotate(8) scale(.29) translate(-256 -219)" stroke="#71363c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M151 384 C91 405 81 360 105 352 C125 345 137 371 115 374" fill="#f49bab" />
+        <path d="M176 306 C145 340 139 403 159 447 Q185 475 256 470 Q330 476 353 447 C375 403 355 341 333 306 Z" fill="#f7a9b8" />
+        <ellipse cx="164" cy="429" rx="35" ry="39" fill="#ef8fa2" />
+        <ellipse cx="348" cy="429" rx="35" ry="39" fill="#ef8fa2" />
+        <g class="reader-head">
+          <path d="M151 179 C113 156 115 105 147 94 Q177 84 207 118 M306 115 Q335 66 361 94 C384 121 370 160 353 180" fill="#f7a9b8" />
+          <path d="M147 139 Q139 109 161 112 L187 131 Z M327 128 Q348 98 356 117 L353 145 Z" fill="#ef7e96" stroke="none" />
+          <path d="M123 229 C120 159 173 120 247 118 C325 111 385 157 389 227 C393 295 337 330 259 332 C182 335 126 304 123 229 Z" fill="#ffb4c3" />
+          <path d="M218 138 Q249 128 279 132" fill="none" stroke-width="12" />
+          <path d="M218 135 Q248 126 279 129" fill="none" stroke="#a45362" stroke-width="4" />
+          <ellipse cx="164" cy="257" rx="22" ry="15" fill="#f68ca3" stroke="none" />
+          <ellipse cx="348" cy="257" rx="22" ry="15" fill="#f68ca3" stroke="none" />
+          <path d="M158 253 L154 261 M170 253 L166 261 M342 253 L338 261 M354 253 L350 261" fill="none" stroke="#e56683" stroke-width="3" />
+          <path d="M191 199 Q202 189 214 195 M298 195 Q310 188 321 199" fill="none" stroke-width="5" />
+          <ellipse cx="256" cy="253" rx="38" ry="27" fill="#f48da3" stroke-width="5" />
+          <ellipse cx="242" cy="253" rx="5" ry="9" fill="#9b475a" stroke="none" />
+          <ellipse cx="270" cy="253" rx="5" ry="9" fill="#9b475a" stroke="none" />
+          <path d="M239 293 Q257 309 277 290" fill="none" stroke-width="5" />
+          <path d="M161 171 L169 163 M181 153 L185 150" fill="none" stroke="#ffe2e8" stroke-width="9" />
+          <g class="reader-gaze">
+            <g fill="#41272b" stroke="none"><ellipse cx="211" cy="227" rx="11" ry="14"/><ellipse cx="315" cy="227" rx="11" ry="14"/></g>
+            <path d="M214 222h.1m104 0h.1" stroke="#fff" stroke-width="7"/>
+          </g>
+        </g>
+      </g>
+      <path d="M105 112q11-14 24-12 7 2 4 8l-18 15m-34 6q10-1 16-16" fill="#f7a9b8" stroke="#71363c" stroke-width="2.1" stroke-linecap="round"/>
+      <g transform="rotate(-7 148 91)" stroke="#9b6953" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M121 47h57q5 0 5 5v85l-6-4-6 4-6-4-6 4-6-4-6 4-6-4-6 4-6-4-6 4-7-4V52q0-5 5-5Z" fill="#fff7e9"/>
+        <path d="M136 60h25" stroke-width="3"/>
+        <rect class="line-marker" x="121.5" y="68.5" width="56" height="11" rx="3.5" fill="#f3ce87" stroke="none"/>
+        <path d="M127 74h27m8 0h11m-46 12h24m10 0h12m-46 12h28m9 0h9m-46 13h46m-46 10h17m13 0h16" stroke="#a87762" stroke-width="1.8"/>
+      </g>
+      <g fill="#f49bab" stroke="#71363c" stroke-width="2">
+        <path d="M119 91q7-2 11 2l2 6q1 5-4 6l-11-1q-5-3-2-8Z"/>
+        <path d="M116 112q6-2 10 2l-1 5q-1 5-6 5l-8-1q-4-3-2-7Z"/>
+      </g>
+      <path d="M201 73v13m-6.5-6.5h13m-14 22h8m-4-4v8" fill="none" stroke="#ac7358" stroke-width="2" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

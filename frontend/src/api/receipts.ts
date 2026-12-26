@@ -8,6 +8,7 @@ export interface ReceiptScan {
  suggestions:ReceiptSuggestions|null;error:string|null;created_at:string;expires_at:string;
  keep_indefinitely:boolean;expired_at:string|null;purchase_id:string|null
 }
+export const receiptPhotoUrl = (id: string) => '/api/v1/receipt-scans/' + id + '/content'
 export const getScan=(id:string)=>request<ReceiptScan>('/receipt-scans/'+id)
 export const listScans=(actor:string)=>request<{items:ReceiptScan[]}>('/receipt-scans?actor_id='+actor)
 export function uploadScan(file:File,actor:string,id:string,time:string){
