@@ -30,7 +30,7 @@ test('onboarding, profiles and responsive routes persist after reload',async({pa
  await household.click();await expect(page.getByRole('link',{name:'Profiles',exact:true})).toBeVisible()
  await page.getByRole('navigation',{name:'Mobile navigation'}).getByRole('link',{name:'Budget',exact:true}).click();await expect(household).toHaveAttribute('aria-expanded','false')
  await household.click();await page.getByRole('link',{name:'Profiles',exact:true}).click();await page.getByRole('link',{name:'Edit Alex',exact:true}).click();await expect(page.getByRole('combobox',{name:'Hat',exact:true})).toHaveValue('beanie');await page.getByRole('link',{name:'Back to profiles'}).click()
- await page.goto('/budget');await page.getByLabel('Budget month',{exact:true}).fill('2025-01');await page.getByRole('button',{name:'Edit'}).click()
+ await page.goto('/budget');await page.getByLabel('Budget month',{exact:true}).fill('2025-01');await page.getByRole('button',{name:'Edit',exact:true}).click()
  await page.getByLabel('Expected income ($)',{exact:true}).fill('1000.00');await page.locator('.precise summary').click();await page.getByLabel('Food',{exact:true}).fill('200.00');await page.getByRole('button',{name:'Save budget',exact:true}).click()
  await expect(page.getByRole('dialog')).toHaveCount(0)
  await page.goto('/budget');await expect(page.getByTestId('allocated')).toHaveText('$200.00')
