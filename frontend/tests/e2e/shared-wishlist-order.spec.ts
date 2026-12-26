@@ -1,14 +1,14 @@
 import {test,expect} from '@playwright/test'
 import {seed,command} from './helpers'
 import type {User,Wish,Snapshot} from '../../src/api/models'
-test('any profile reorders other owners and mixed lists; another device sees the shared order',async({page,request,browser})=>{
+test('any profile reorders other owners and mixed lists; another device sees the shared order',async({page,request,browser,baseURL})=>{
  const actor=await seed(page,request,'Shared order actor')
  const other=await command(request,'user.create',{name:'Shared order other'}) as User
  const wishes:Wish[]=[]
  for(const [name,owner] of [['Other first',other.id],['Actor middle',actor.id],['Other last',other.id]])wishes.push(await command(request,'wishlist.create',{name:name!,price_minor:100},owner!) as Wish)
  await page.goto('/wish-lists')
  for(const wish of wishes)await expect(page.getByRole('button',{name:'Reorder '+wish.name,exact:true})).toBeVisible()
- const device=await browser.newContext({baseURL:'http://127.0.0.1:5173'}),second=await device.newPage()
+ const device=await browser.newContext({baseURL}),second=await device.newPage()
  try{
   await second.goto('/profiles');await second.getByRole('button',{name:new RegExp(other.name)}).click();await expect(second.getByTestId('selected-profile')).toHaveText(other.name)
   // Move the actor's own wish across an item belonging to someone else.

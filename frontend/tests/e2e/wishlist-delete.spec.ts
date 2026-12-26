@@ -18,6 +18,7 @@ test('wish swipe asks before deleting, cancels, and retries an interrupted respo
  const owner=await seed(page,request,'Wish swipe owner')
  const wish=await command(request,'wishlist.create',{name:'Swipe wish',price_minor:1234,description:'A special wish'},owner.id) as Wish
  await page.goto('/wish-lists')
+ await page.getByLabel('Wish-list owner').selectOption(owner.id)
  const remove=page.getByRole('button',{name:'Delete Swipe wish',exact:true})
  await swipe(page,'Swipe wish',-20)
  await expect(remove).toBeHidden()
@@ -35,7 +36,7 @@ test('wish swipe asks before deleting, cancels, and retries an interrupted respo
  await expect(page.getByRole('dialog')).toHaveCount(0)
  await swipe(page,'Swipe wish',-100)
  await remove.tap()
- await page.screenshot({path:'../output/wishlist-delete/confirmation.png'})
+ await page.screenshot({path:test.info().outputPath('confirmation.png')})
  const ids:string[]=[]
  await page.route('**/api/v1/operations',async route=>{
   const op=route.request().postDataJSON()

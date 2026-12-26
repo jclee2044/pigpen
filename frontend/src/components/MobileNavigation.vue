@@ -2,14 +2,8 @@
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'
+import { mainNavigation } from '../router/navigation'
 
-const links = [
- ['/', 'Home', 'home'],
- ['/budget', 'Budget', 'budget'],
- ['/purchases', 'Purchases', 'receipt'],
- ['/approvals', 'Approvals', 'shield'],
- ['/wish-lists', 'Wish Lists', 'heart'],
-] as const
 const route = useRoute()
 const navigation = ref<HTMLElement>()
 const highlight = ref<HTMLElement>()
@@ -30,16 +24,18 @@ function positionHighlight(animate = false) {
  }
  const previous = pill.getBoundingClientRect()
  const bounds = container.getBoundingClientRect()
+ // Four equal columns can have half-pixel edges. Keep their exact bounds.
+ const target = selected.getBoundingClientRect()
  const shouldAnimate = animate && positioned && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
  animation?.cancel()
  pill.hidden = false
  Object.assign(pill.style, {
-  left: `${selected.offsetLeft}px`, top: `${selected.offsetTop}px`,
-  width: `${selected.offsetWidth}px`, height: `${selected.offsetHeight}px`,
+  left: `${target.left - bounds.left}px`, top: `${target.top - bounds.top - container.clientTop}px`,
+  width: `${target.width}px`, height: `${target.height}px`,
  })
  if (shouldAnimate) {
   // Start from the visible position, including an interrupted transition.
-  const dx = previous.left - bounds.left - selected.offsetLeft
+  const dx = previous.left - target.left
   animation = pill.animate([
    { transform: `translate3d(${dx}px, 0, 0)` },
    { transform: 'translate3d(0, 0, 0)' },
@@ -66,7 +62,7 @@ onUnmounted(() => {
 <template>
  <nav ref="navigation" class="mobile-nav" aria-label="Mobile navigation">
   <span ref="highlight" class="mobile-nav-highlight" aria-hidden="true" hidden />
-  <RouterLink v-for="[path, label, icon] in links" :key="path" :to="path" exact-active-class="active">
+  <RouterLink v-for="[path, label, icon] in mainNavigation" :key="path" :to="path" exact-active-class="active">
    <AppIcon :name="icon" /><span>{{ label }}</span>
   </RouterLink>
  </nav>
@@ -92,7 +88,6 @@ onUnmounted(() => {
 }
 .mobile-nav a.active { background: transparent; }
 @media (max-width: 760px) {
- .mobile-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
  /* Reserve fixed icon/label tracks while retaining selected-only bold text. */
  .mobile-nav a,
  .mobile-nav a.active {

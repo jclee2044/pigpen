@@ -7,8 +7,13 @@ describe('wish order',()=>{
   const items=['a','hidden','b','c'].map(id=>wish(id))
   expect(mergeWishOrder(items,['c','a','b'])).toEqual(['c','hidden','a','b'])
  })
- it('shares one order across owners and appends new wishes',()=>{
+ it('shares one order across owners and places new wishes first',()=>{
   const items=[wish('a'),wish('b'),wish('c'),wish('x','other'),wish('y','other')]
-  expect(orderWishes(items,['b','y','a','x']).map(w=>w.id)).toEqual(['b','y','a','x','c'])
+  expect(orderWishes(items,['b','y','a','x']).map(w=>w.id)).toEqual(['c','b','y','a','x'])
  })
+})
+
+it('sorts unranked wishes newest first and preserves the saved order',()=>{
+ const items=[wish('old'),wish('new','owner','2026-12-01T00:00:00Z'),wish('saved')]
+ expect(orderWishes(items,['saved']).map(w=>w.id)).toEqual(['new','old','saved'])
 })

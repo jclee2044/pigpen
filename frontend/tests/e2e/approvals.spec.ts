@@ -20,7 +20,11 @@ test('wish comments, unanimous approval and a linked purchase',async({page,reque
  await openWish.focus();await page.keyboard.press('Space')
  await expect(page.getByRole('dialog')).toBeVisible();await page.keyboard.press('Escape')
  await openWish.click();await page.getByLabel('Say something...',{exact:true}).fill('For slow weekends together.');await page.getByRole('button',{name:'Add comment',exact:true}).click();await expect(page.getByText('For slow weekends together.',{exact:true})).toBeVisible();await page.getByRole('dialog').getByRole('button',{name:'Ask for approval',exact:true}).click();await expect(page.getByLabel('Proposed purchase')).toHaveValue('Picnic basket');await page.getByRole('button',{name:'Submit request',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0)
- await page.goto('/approvals');await expect(page.getByRole('article',{name:'Picnic basket',exact:true}).getByRole('button',{name:'Approve',exact:true})).toHaveCount(0)
+ await expect(page).toHaveURL(/\/requests\?view=approvals$/)
+ await expect(page.getByRole('button',{name:'Approvals',exact:true})).toHaveAttribute('aria-pressed','true')
+ const submitted=page.getByRole('article',{name:'Picnic basket',exact:true})
+ await expect(submitted).toBeVisible()
+ await expect(submitted.getByRole('button',{name:'Approve',exact:true})).toHaveCount(0)
  await page.goto('/profiles');await page.getByRole('button',{name:/Reviewer/}).click();await expect(page.getByTestId('selected-profile')).toHaveText('Reviewer');await page.goto('/approvals');await page.getByRole('article',{name:'Picnic basket',exact:true}).getByRole('button',{name:'Approve',exact:true}).click();await expect(page.getByRole('article',{name:'Picnic basket',exact:true}).getByRole('button',{name:'Approved',exact:true})).toBeDisabled()
  const proposal=(await (await request.get('/api/v1/approval-requests')).json()).items.find((x:Request)=>x.item==='Picnic basket') as Request
  const users=(await (await request.get('/api/v1/users')).json()).items as User[]
