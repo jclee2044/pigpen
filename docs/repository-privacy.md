@@ -21,3 +21,10 @@ Old clones and copies must not be merged or pushed back into this history. Git's
 ignore rules prevent ordinary additions, but cannot identify personal information
 inside new screenshots, documents, or source files; review staged changes before
 publishing.
+
+Real receipt photographs are excluded from the public branches even when the
+source dataset is public. Keep optional fixtures local and use synthetic
+receipts in the default tests. Public deployment notes use example hostnames
+and omit household transaction amounts.
+
+New commits use the repository owner's GitHub-provided noreply address.

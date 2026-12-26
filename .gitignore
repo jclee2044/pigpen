@@ -55,3 +55,6 @@ test-results/
 # Private local verification captures and repository maintenance scratch
 /output/
 /.privacy-cleanup/
+
+# Real receipt regression photographs are local opt-in fixtures.
+/tools/fixtures/receipt-photos/**/*.jpg
