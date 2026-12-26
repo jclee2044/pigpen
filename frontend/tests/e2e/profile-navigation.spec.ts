@@ -18,14 +18,14 @@ test('a new phone enters through profile selection and remembers its choice',asy
  await page.getByRole('button',{name:/Phone navigation actor/}).click()
  await expect(page.getByRole('heading',{name:'Purchases',exact:true})).toBeVisible()
  await expect(nav.getByRole('link')).toHaveText(['Home','Budget','Purchases','Requests'])
- for(const [label,heading] of [['Budget','Budget'],['Purchases','Purchases'],['Requests','Requests'],['Home','Home']]){
+ for(const [label,heading] of [['Budget','Budget'],['Purchases','Purchases'],['Requests','Requests'],['Home','Ask Sir Pennysworth']]){
   await nav.getByRole('link',{name:label,exact:true}).click()
   await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible()
  }
  await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toHaveCount(0)
  await page.reload()
  await expect(page.getByTestId('selected-profile')).toHaveText('Phone navigation actor')
- await expect(page.getByRole('heading',{name:'Home',exact:true})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Ask Sir Pennysworth',exact:true})).toBeVisible()
  await expect(page.getByText(/Your choice is saved on this device/)).toHaveCount(0)
 })
 
@@ -37,11 +37,11 @@ test('creating a profile on the entry screen enters the app without selecting ag
  await page.getByRole('button',{name:'Add profile',exact:true}).click()
  await page.getByLabel('Display name').fill('New phone profile')
  await page.getByRole('button',{name:'Create profile',exact:true}).click()
- await expect(page.getByRole('heading',{name:'Home',exact:true})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Ask Sir Pennysworth',exact:true})).toBeVisible()
  await expect(page.getByRole('navigation',{name:'Mobile navigation',exact:true})).toBeVisible()
  await page.reload()
  await expect(page.getByTestId('selected-profile')).toHaveText('New phone profile')
- await expect(page.getByRole('heading',{name:'Home',exact:true})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Ask Sir Pennysworth',exact:true})).toBeVisible()
 })
 
 test('mobile selection slides without changing size',async({page,request})=>{

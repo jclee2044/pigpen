@@ -23,7 +23,7 @@ for (const width of [390, 1440]) {
   await page.screenshot({path:info.outputPath(`settings-${width}.png`),fullPage:true})
   for(const route of ['/','/budget','/purchases','/approvals','/wish-lists','/notifications','/profiles','/settings']) {
    await page.goto(route)
-   await expect(route==='/'?page.getByRole('heading',{name:'Home',exact:true}):page.locator('main h1').first()).toBeVisible()
+   await expect(route==='/'?page.getByRole('heading',{name:'Ask Sir Pennysworth',exact:true}):page.locator('main h1').first()).toBeVisible()
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
    // Check the actual rendered foreground/background for each visible text node.
    const failures=await page.locator('main').evaluate(main=>{

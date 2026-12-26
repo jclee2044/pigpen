@@ -3,7 +3,7 @@ test('onboarding, profiles and responsive routes persist after reload',async({pa
  await page.goto('/');await expect(page.locator('main h1')).toBeVisible()
  if(await page.getByRole('heading',{name:'Create household'}).isVisible()){await page.getByLabel('Household name').fill('Synthetic household');await page.getByRole('button',{name:'Create household',exact:true}).click()}else{await page.getByRole('button',{name:'Add profile',exact:true}).click()}
  await page.getByLabel('Display name').fill('Alex');await page.getByRole('combobox',{name:'Hat',exact:true}).selectOption('beanie');await page.getByRole('button',{name:'Create profile',exact:true}).click()
- await expect(page.getByRole('heading',{name:'Home',exact:true})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Ask Sir Pennysworth',exact:true})).toBeVisible()
  await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toHaveCount(0)
  await page.reload();await expect(page.getByTestId('selected-profile')).toHaveText('Alex')
  const household=page.getByRole('button',{name:'Our household',exact:true})

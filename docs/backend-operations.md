@@ -141,8 +141,31 @@ Parser v10 and tight-scan boundary refinement: a mostly white footer touching on
 
 ## Household budget assistant
 
+Set `OPENAI_API_KEY` privately in the existing PigPen service environment file (`~/.config/pigpen/pigpen.env`, owner read/write only), then restart the user service with `systemctl --user restart pigpen.service`. Each household profile shares this key. Keep it outside the repository. The optional `PIGPEN_OPENAI_MODEL` defaults to `gpt-6-luna` and must support Responses function calling with reasoning effort `none`. This explicit effort preserves the previous GPT-5.4 Mini default rather than adopting Luna's medium default. With the key unset, local monthly insights remain available. A successful question from Home verifies key, billing and model access together.
 
 Advisor chat contacts OpenAI when a user asks a question. Each question includes its recent conversation context, the selected month's figures, and bounded read results when needed. Purchase lookup results sent to OpenAI include saved purchase descriptions, including receipt text saved in that field. Raw receipt images are excluded. The service allows two simultaneous questions and eight starts per minute per process, with at most three model calls per question. Use the OpenAI project usage dashboard to monitor spending. Tab reload, Clear conversation, profile changes and month changes clear conversation memory.
+
+### Advisor audio
+
+Sir Pennysworth uses the saved Baritone voice. In `backend/pigpen/voice.py`, `NARRATOR_DESCRIPTION` asks for conversational pacing and everyday American vowels with a hint of an English accent, and `NARRATOR_PRONUNCIATION` softens the Rs. These instructions apply to each new call, including budget narration. Keep the voice ID unchanged when adjusting delivery. The offline portrait greetings in `assets/advisor/greetings/` are fixed recordings. Re-record affected lines with the same session settings and rebuild the frontend to update them.
+
+Serve PigPen on HTTPS or localhost. Live calls use the existing server key, `gpt-live-1.1` and `store: false`. Set `PIGPEN_OPENAI_VOICE_ID` on the API service to the ID of the saved Sir Pennysworth voice in the same OpenAI project. The value stays on the server. When unset, the server uses Cedar, the earlier replacement for Marin. The [Live session settings](https://developers.openai.com/api/reference/resources/live/methods/create/) apply when a call starts. Each profile sees the generated-voice disclosure before its first call in that browser. The connected status uses a green dot and “Connected”.
+
+The installed voice was created once from an original written description using [prompt-to-voice](https://developers.openai.com/api/docs/guides/custom-voices). Reuse the saved ID across releases. Creating a new voice from the same description can produce a different sound. Keep the ID and the description with the deployment record. No reference recording or household data is needed. Creating the voice is free. The server supplies the selected month and recent chat turns. A delegated Responses model uses the configured advisor model to call `ask_advisor`. PigPen routes questions and purchase requests through the regular advisor with its saved analysis and finding context. Purchases committed by either chat mode use the ordinary purchase audit and sync records. WebRTC sends audio directly between the browser and OpenAI. Live sessions and delegated requests incur provider usage. Completed voice transcripts and advisor answers are saved on this device for seven days and pruned when the advisor loads. Typed chat retains its existing tab lifetime. See the [WebRTC guide](https://developers.openai.com/api/docs/guides/voice-webrtc?voice-api=live) and [delegation guide](https://developers.openai.com/api/docs/guides/live-delegation).
+
+Local dictation uses FFmpeg on the service PATH, NumPy for PCM conversion, and Sherpa ONNX with two CPU threads. Use the pinned backend manifest and lock from the README. Provision the model before starting the API. From the checkout root, with an empty model directory, download and verify the archive and extract the four required files.
+
+```sh
+mkdir -p backend/.dictation-model
+curl -fL -o backend/.dictation-model/parakeet.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2
+echo 'a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1  backend/.dictation-model/parakeet.tar.bz2' | sha256sum -c -
+tar -xjf backend/.dictation-model/parakeet.tar.bz2 -C backend/.dictation-model --strip-components=1 sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/{encoder.int8.onnx,decoder.int8.onnx,joiner.int8.onnx,tokens.txt,README.md}
+```
+
+Each frozen release needs its own `backend/.dictation-model` path pointing at the provisioned directory. Keep weights outside Git. The API warms the recognizer on startup. An unavailable model logs a warning and dictation returns 503. Only one clip runs at a time. PigPen processes recordings in memory, and draft transcription has no per-use provider charge. Sending a draft follows the ordinary advisor’s data and billing rules. The [NVIDIA Parakeet TDT 0.6B v3 weights](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). PigPen uses the [Sherpa ONNX INT8 export](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/nemo-transducer-models.html) as distributed.
+
+
+Curved receipt isolation (November 22, 2026): the existing OpenCV/numpy pipeline also accepts a fully visible, gently bowed paper contour against a contrasting background, using a background-adjusted threshold for fold shadows. The fallback preserves the paper's original geometry and masks exterior pixels white; ordinary flat paper still uses perspective correction. No dependencies, model, service or schema changes. Run `backend/.ocr-venv/bin/python tools/test_receipt_image.py` for curved/shaded, cropped, ambiguous-sheet and non-paper regressions. Original photos and existing ready suggestions are unchanged; retry a failed scan to use the improved isolation. Rollback source is retained in `output/receipt-curves/receipt_image-before.py`.
 
 ### Verified receipt runtime (November 22, 2026)
 

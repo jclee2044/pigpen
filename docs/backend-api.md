@@ -141,9 +141,36 @@ Receipt parser v10 (November 9, 2026): explicit dollar amounts with a two-digit 
 
 ## Budget assistant
 
+Home reads `GET /api/v1/advisor/insights?month=YYYY-MM`. The response has `month`, `as_of` (UTC timestamp), `enabled` (shared key configured), and `insights` (short strings calculated from confirmed household records). Loading Home makes zero model requests. Insights are cached in server memory by financial data revision, date and month.
 
+`POST /api/v1/advisor/ask` accepts JSON with `actor_id`, `month`, `question` (1–2000 characters), and optional `history` (up to six prior user/assistant messages with role and content). Returns `answer`, `month`, `as_of`, and `sources` (server-built label/path pairs for the budget and matching purchases). Online only. Standard errors include invalid input, inactive profile, busy/rate limited (429), unconfigured/unavailable provider (503). The existing trusted household network boundary applies. Text conversation stays in tab memory and is sent with follow-ups. The server does not persist conversations and requests responses with store=false. Provider data handling is separate from PigPen storage.
 
 The response also includes `checks`, an ordered array of short, server-written strings describing the budget or saved analysis loaded and any additional record lookups performed. For example, `["Loaded the December 2026 budget.", "Found 3 purchases matching “tea” in December 2026."]`. These describe observable actions only. The client measures elapsed request time and displays the checks in a collapsed disclosure for typed and spoken questions. Older responses and saved voice sessions may omit this field.
+
+### Recording purchases through the advisor
+
+The ask request accepts an optional UUID `turn_id`. PigPen's text and live voice clients send one for each new turn and reuse it when retrying the same request. Requests without it retain read-only behavior. A successful purchase returns the usual answer fields plus `purchase_id` and a source linking to that purchase. Reusing the same turn ID for the same profile after a save returns the original purchase. The browser pulls confirmed changes after a save.
+
+The advisor records one completed purchase when the user clearly requests it and supplies or clarifies the item and precise USD total. With no date specified, it uses today's household date in America/New_York, independently of the open budget or analysis month. It honors an explicit date and category, and can infer an existing category when the fit is clear, such as Transportation for gas. It asks before recording if the item, amount, requested date or category is unclear, or if the requested category is unavailable for that date. It requires an explanation to use Other. Replies to a clarification use the same conversation history, with a new turn ID.
+
+Saving uses the ordinary `purchase.create` operation for the selected profile, including validation, idempotency, audit, sync and notifications. Only a committed purchase yields a save confirmation. The advisor cannot change categories, edit or delete purchases, or link new purchases to approvals.
+
+### Advisor audio
+
+Both endpoints return JSON with `Cache-Control: no-store` and use PigPen’s standard error envelope. The browser needs HTTPS or localhost. Advisor insights and individual monthly reviews also include `dictation_enabled`, a boolean indicating whether the local recognizer and FFmpeg are ready.
+
+- `POST /api/dictation` accepts the raw recording, up to 2 MiB, with `Content-Type` audio/mp4, audio/webm or audio/ogg, including optional codec parameters. The browser stops at 30 seconds. The server decodes in memory and returns `{"text":"…"}`. Empty or unintelligible clips return 422, oversized clips 413, unsupported or undecodable audio 415, concurrent transcription 429 and an unavailable local recognizer 503. The browser can retry network, 429 and 5xx failures while the same conversation is open.
+- `POST /api/voice/sessions` accepts `{sdp, actor_id, month, history?, review_month?, finding_id?}`. The audio-only WebRTC offer includes the events channel. The profile, month, history, saved analysis and finding follow the advisor rules above and the monthly analysis contract. Returns `{session_id, sdp}` with the provider’s answer. Invalid offers or context return 422, missing records 404. Session creation shares the advisor’s start and concurrency limits. The server owns all provider configuration, including the single `ask_advisor` function with argument `{question}`. Voice passes purchase instructions and follow-up answers to the same HTTP advisor for validation and saving.
+- Browser audio goes directly to OpenAI over WebRTC. The browser relays completed function calls through `/api/v1/advisor/ask` with the selected context and sends the answer back on the events channel. Completed voice captions and lookup results, including checks, supporting links and timing, are kept in browser IndexedDB for seven days per profile, month and analysis/finding. Audio and pending retries stay in memory. Voice history expires on access. Its storage and request history remain separate from typed exchanges even though they share one conversation view.
+
+Sir Pennysworth says US dollars and cents for PigPen amounts. Advisor lookup answers use dollar signs and grouping commas, with two decimal places for amounts with cents. The browser applies that same display format to explicit U.S. currency in the assistant’s joined captions. It preserves the caption text in storage.
+
+For new voice lookups and purchase requests, the browser displays the formatted advisor answer as soon as it arrives. The Live tool result carries that same `answer` and a `read_aloud` copy that expands its dollar amounts into words. The delegated and live models are instructed to relay that script verbatim. The streamed spoken reply appears in the lookup details.
+
+Sir Pennysworth stays focused on PigPen and household finances while welcoming greetings, thanks, brief small talk and test messages with natural short replies. Substantive requests wholly outside that role receive a brief, polite decline. Supplied financial context is used only when relevant; casual messages do not call for unsolicited budget analysis or read tools. An occasional light pig pun is allowed. Household financial claims still require supplied records or read-tool evidence. This prompt behavior does not change the JSON contract.
+
+Purchase lookup tools available during chat return the saved `description` from confirmed purchases. Search can match a description substring and returns descriptions for up to eight matching purchases. The model can use that text to answer what a purchase was for or quote its description. Receipt images are excluded from chat.
+
 
 ## Receipt parser refinements
 
@@ -158,6 +185,10 @@ Confirmed: category inclusion belongs to a month; UI actions say **Remove**, wit
 Purchase payloads and records include `category_explanation`, default empty for old records. The protected Other category is always available as the last purchase option and requires nonblank explanation text. Receipt confirmation uses the same validation. Bills and approval proposals require a specific category; recorded purchases may use Other. Migration 0015 preserves original financial rows and adds month snapshots plus the explanation column. Legacy operation hashes remain replayable. Rejected offline purchases remain on the device, with an explicit Add category and retry purchase action retaining their original actor, date and operation ID.
 
 Receipt parser v11 also accepts a slightly lower-confidence printed total when both trusted subtotal-plus-tax and cash-minus-change calculations agree exactly. It does not invent a missing total. This receipt change ships separately from the monthly-category contract above; see the active runtime/release instructions in `docs/home-server-deployment.md`.
+
+## Monthly analyses — November 22, 2026
+
+Saved reviews, history, server-controlled five-day homepage visibility, and report-aware advisor questions follow the [monthly analysis contract](monthly-analysis.md). Existing ordinary advisor requests remain compatible. The scheduler publishes a report and deduplicated notification outbox rows atomically.
 
 ## Local receipt parser versions 14–27
 

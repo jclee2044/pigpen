@@ -3,7 +3,7 @@ import { seed,command } from './helpers'
 
 test('approval status tracks the selected reviewer and purchases show purchaser avatars',async({page,request},info)=>{
  const reviewer=await seed(page,request,'Status reviewer')
- await expect(page.getByRole('heading',{name:'Home',exact:true})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Ask Sir Pennysworth',exact:true})).toBeVisible()
  const owner=await command(request,'user.create',{name:'Status owner',avatar:{hat:'beret',background:'sage'}})
  await command(request,'request.create',{item:'Approval status purchase',amount_minor:1200},owner.id)
  const categories=(await (await request.get('/api/v1/categories')).json()).items
@@ -69,7 +69,7 @@ test('removed category allocations survive plan editing and mobile routes have n
  expect((await (await request.get('/api/v1/budget-months/2025-06')).json()).allocated_minor).toBe(5000)
  await page.setViewportSize({width:390,height:844})
  for(const route of ['/','/purchases','/budget','/wish-lists','/approvals','/notifications','/profiles']){
-  await page.goto(route);await expect(route==='/'?page.getByRole('heading',{name:'Home',exact:true}):page.locator('main h1')).toBeVisible()
+  await page.goto(route);await expect(route==='/'?page.getByRole('heading',{name:'Ask Sir Pennysworth',exact:true}):page.locator('main h1')).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route).toBe(true)
  }
 })

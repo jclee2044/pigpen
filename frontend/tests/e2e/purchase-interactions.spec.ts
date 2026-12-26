@@ -174,7 +174,7 @@ test.describe('purchase history on a tall desktop screen', () => {
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height + 1500)
 
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Home', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Ask Sir Pennysworth' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Recent purchases' })).toHaveCount(0)
     await expect(page.locator('.purchase-title')).toHaveCount(0)
     await expect(page.getByRole('link', { name: /View all/ })).toHaveCount(0)

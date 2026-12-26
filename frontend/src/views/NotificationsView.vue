@@ -10,7 +10,8 @@ import { noteIcon,noteLabel,noteLink } from '../lib/notifications'
 import purchase from '../../../assets/mobile/notifications/purchase.svg?url'
 import approval from '../../../assets/mobile/notifications/approval-request.svg?url'
 import comment from '../../../assets/mobile/notifications/comment.svg?url'
-const icons = { purchase, approval, comment, household: undefined }
+import analysis from '../../../assets/mobile/notifications/monthly-analysis.svg?url'
+const icons = { purchase, approval, comment, analysis, household: undefined }
 const unreadOnly=ref(false),router=useRouter()
 const route=useRoute(),handled=ref('')
 const notifications=computed(()=>rows('notifications').filter(x=>x.recipient_id===activeUser.value?.id&&(!unreadOnly.value||!x.read_at)).sort((a,b)=>b.created_at.localeCompare(a.created_at)))

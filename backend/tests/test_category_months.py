@@ -111,6 +111,9 @@ def test_other_requires_separate_explanation_and_legacy_replay_hash(client, user
     p = purchase(client, actor, OTHER_CATEGORY_ID, '2044-01', category_explanation='One-off permit', description='Original notes')
     assert p['category_explanation']=='One-off permit' and p['description']=='Original notes'
     assert summary(client, '2044-01')['spent_minor']==123
+    from pigpen.advisor_data import purchase_search
+    with Database(settings).transaction() as c:
+        assert purchase_search(c, '2044-01', 'permit')['match_count']==1
     op = operation('purchase.create', dict(item='Legacy', amount_minor=20, category_id=category(client)['id'], transaction_date='2044-01-03'), actor)
     response = client.post('/api/v1/operations', json=op)
     assert response.status_code == 200

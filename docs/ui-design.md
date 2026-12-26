@@ -257,6 +257,12 @@ Focused-card gap — November 12, 2026: user requested another four pixels lower
 
 Monthly categories — November 22, 2026: Manage categories is scoped to the displayed budget month and lists included categories only. Category swipe/edit actions say Remove; confirmation preserves recorded amounts. Add category searches existing names to reuse identity without an archived list. Budget rows with retained allocations/spending remain visible after removal. New purchase choices follow the transaction date, preserving an existing historical category when editing within its original month. Other is the last option and reveals required Please explain text, saved separately and shown in purchase details. Removed selections after date changes offer explicit Add or selection of another category. Rejected offline purchases offer Add category and retry purchase without losing their original envelope. Purchase history filters include this month's available or recorded categories, not an unrelated archive catalog.
 
+## Monthly analyses — November 22, 2026
+
+Confirmed: retain the existing app shell, logo, mascot, typography, cards and chat styling. Home shows a deeper pink monthly-analysis card above Ask Sir Pennysworth on days 1–5 regardless of visits. Review past analyses replaces the second generic question bubble, retaining the compact two-bubble arrangement and keyboard geometry. The report shows expense budget/spending, significant findings with exact charts and expandable purchases, and contextual chat. Back/Home replaces Done reviewing. Past analyses remain accessible all month. See [behavior and JSON contract](monthly-analysis.md).
+
+Monthly analysis color swap — November 22, 2026: use the former button rose (#a94665) for the homepage panel with white text. The button uses the former panel background (#edbdce with dark text in light mode; #603746 with light text in dark mode).
+
 ### Long receipt camera — December 14, 2026
 
 Open Scan receipt and hold the shutter with the top and both sides of the paper in view. Move straight down at a steady distance. A miniature of the joined receipt grows as matching sections arrive. Release with the bottom visible to open the usual purchase review. If alignment is lost, move back to the last captured lines. A released or interrupted gesture can continue from that section, and Start over clears the partial scan. Tapping the shutter still takes a single photo.
@@ -328,6 +334,32 @@ The attachment picker accepts multiple JPEG, PNG or WebP files per selection usi
 In **Budget → Manage categories**, the add form now shows the available choices together. **Shared category** gets its own monthly budget and can allow subcategories. **Shared subcategory** uses a shared parent’s budget. **Personal subcategory** shows the active profile’s Personal budget by name. The old generic Subcategory option also listed the Personal parent, which gave two paths to the same destination.
 
 The form names the only eligible shared parent automatically or asks the user to choose when several are available. It omits unavailable choices for the selected month. Adding directly from a parent shows its name, and the budget editor still adds only top-level shared categories. Suggestions for existing subcategories identify their parent. These are presentation changes. The monthly membership, ownership and allocation rules are unchanged.
+
+## Sir Pennysworth audio — December 19, 2026
+
+The dashboard and monthly analysis share a rounded composer with rose 44 px controls. On screens up to 700 px the microphone sits to the left of the waveform. The waveform starts a call when the field is empty. An upward arrow sends text or finishes dictation and sends the combined question. The red square stops dictation for review. The timer stops at 30 seconds. A retry also returns the result to the draft. At the 2,000-character limit the draft stays available for editing. The microphone is disabled while the server lacks a ready local recognizer.
+
+During a call the red handset ends voice chat. Mobile captions start collapsed. Opening the transcript shows both speakers and PigPen lookup answers. Scrolling up pauses following until the reader returns to the bottom. Closing the chat or leaving the conversation releases the microphone and discards any pending clip. Completed voice history stays on the device for seven days, scoped to the profile, month and analysis or finding.
+
+The compact audio composer now uses a 42 px single-line field with 32 px rose circles, 18 px icons and a 14 px placeholder. Each action keeps a 44 px tap target. Text entry stays at 16 px to avoid focus zoom on mobile. The same sizing applies to Home and analysis chats.
+
+### Voice messages in the conversation — December 19, 2026
+
+This replaces the separate transcript described above. On Home and in monthly analyses, voice and text share a single scrolling conversation. Spoken questions use the outgoing rose bubble. Sir Pennysworth’s replies use his usual avatar and incoming bubble. Speech fragments join before formatting, so a word or dollar amount can span several updates. The view trims spaces, cleans up spacing around punctuation and supplies a missing period or question mark. Typed wording and editable dictation drafts remain intact.
+
+The collapsed **Worked for…** row shows how long the advisor request took. Expand it to see which budget, finding or purchase records PigPen checked. Voice lookups also show the answer used for the spoken reply and any relevant links. Calls saved before timing was available show **View lookup details**. Scrolling up or opening details pauses automatic scrolling. Returning to the bottom resumes it. Stored voice history still expires after seven days and stays with the selected profile, month and analysis or finding.
+
+The timing label now uses regular 12 px text and a smaller chevron in a 32 px row directly above the reply. It aligns with the left edge of the reply bubble. Expanded details stay at 14 px.
+
+New voice lookups show the formatted written answer in the incoming bubble as soon as it arrives. The bubble stays in place while Sir Pennysworth speaks. The “Worked for…” row shows the spoken reply alongside supporting records. Greetings and other direct speech still appear as captions in the conversation.
+
+The written answer supplies the wording for the read-aloud script. For example, `$25.38` stays numeric in the bubble and becomes “twenty-five dollars and thirty-eight cents” in the script.
+
+### Sir Pennysworth’s speaking voice — December 19, 2026
+
+Sir Pennysworth sounds like an older storybook reader with a warm, textured baritone, a light British accent and soft Rs. Short greetings flow in one breath. In longer answers he pauses briefly at punctuation. The [live audio configuration](backend-operations.md#advisor-audio) uses a saved, original voice designed from text. The generated-voice notice appears before the first call per profile in that browser. Once the call connects, the status shows a green dot followed by “Connected”.
+
+Sir Pennysworth keeps his English accent and says budget amounts in dollars and cents. His voice messages show grouped dollar figures such as $25.38 against $16,577 allocated. An amount with cents keeps two decimal places.
 
 ### Tap the dashboard portrait
 

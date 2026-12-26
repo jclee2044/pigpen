@@ -219,6 +219,7 @@ Receipt scanning prefills an editable purchase draft. Before saving a scanned dr
 
 The Home dashboard shows spending highlights for its selected month using confirmed purchases and effective budget allocations. Household members can ask for allocation advice, compare months, or inspect matching purchases. OpenAI uses a shared server key. Questions and follow-ups stay in the current tab session and clear when the profile or budget month changes. Suggestions are advisory. Pending purchases participate after sync.
 
+Sir Pennysworth can record a purchase from a typed message or a voice call. “Record a $35 gas purchase” saves gas for $35 under Transportation for today when that category is available. A clear request saves directly under the selected profile. If he needs a detail resolved first, he asks in the same conversation and waits for the answer. His save confirmation links to the purchase. See the [advisor purchase contract](backend-api.md#recording-purchases-through-the-advisor).
 
 ## Monthly category inclusion — November 22, 2026
 

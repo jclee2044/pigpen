@@ -16,5 +16,6 @@ test('notification art follows the event before its destination',()=>{
  expect(noteIcon({kind:'purchase.created',target_resource:'purchases'})).toBe('purchase')
  expect(noteIcon({kind:'request.created',target_resource:'approval-requests'})).toBe('approval')
  expect(noteIcon({kind:'comment.created',target_resource:'approval-requests'})).toBe('comment')
+ expect(noteIcon({kind:'analysis.ready',target_resource:'monthly-reviews'})).toBe('analysis')
  expect(noteIcon({kind:'wishlist.created',target_resource:'wishlist-items'})).toBe('household')
 })

@@ -1,9 +1,14 @@
-from fastapi import APIRouter, Depends, Header, Query, Form, File, UploadFile
+from fastapi import APIRouter, Depends, Header, Query, Form, File, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from uuid import UUID, uuid5, NAMESPACE_URL
 from sqlalchemy import select
 from .contracts import Operation, Model, AttachmentOperation, AttachmentDeleteOperation
 from pydantic import Field, AwareDatetime
+from .advisor import Advisor, Question
+from . import dictation
+from .voice import VoiceOffer, start_voice
+from .monthly_reviews import list_reviews, read_review
 from . import sync
 from .domain import month_bounds
 from .attachments import MAX_UPLOAD, store_image, attachment_path, image_metadata
@@ -19,8 +24,48 @@ class PushBatch(Model):
 
 
 def router(db, receipt_wake):
-    routes = APIRouter(prefix='/api/v1')
+    api = APIRouter(prefix='/api')
+    routes = APIRouter(prefix='/v1')
     service = Service(db)
+
+    advisor = Advisor(db)
+
+    @api.post('/dictation')
+    async def dictate(request: Request):
+        media_type = request.headers.get('content-type', '').partition(';')[0].lower().strip()
+        if media_type not in dictation.FORMATS:
+            raise DomainError('audio_type', 'Use an MP4, WebM or Ogg audio recording.', 415)
+        clip = bytearray()
+        async for chunk in request.stream():
+            if len(clip) + len(chunk) > dictation.MAX_BYTES:
+                raise DomainError('audio_size', 'Recordings can be up to 2 MiB.', 413)
+            clip.extend(chunk)
+        if not clip:
+            raise DomainError('empty_audio', 'The recording was empty. Try again.')
+        text = await run_in_threadpool(dictation.transcribe, clip, media_type)
+        return JSONResponse({'text': text}, headers={'Cache-Control': 'no-store'})
+
+    @api.post('/voice/sessions')
+    def voice_session(offer: VoiceOffer):
+        return JSONResponse(start_voice(advisor, offer), headers={'Cache-Control': 'no-store'})
+
+    @routes.get('/advisor/reviews')
+    def monthly_reviews(before: str | None = None, limit: int = Query(24, ge=1, le=100)):
+        return JSONResponse(list_reviews(db, before, limit), headers={'Cache-Control': 'no-store'})
+
+    @routes.get('/advisor/reviews/{month}')
+    def monthly_review(month: str):
+        return JSONResponse({**read_review(db, month), 'dictation_enabled': dictation.ready()},
+                            headers={'Cache-Control': 'no-store'})
+
+    @routes.get('/advisor/insights')
+    def advisor_insights(month: str):
+        return JSONResponse({**advisor.insights(month), 'dictation_enabled': dictation.ready()},
+                            headers={'Cache-Control': 'no-store'})
+
+    @routes.post('/advisor/ask')
+    def advisor_question(question: Question):
+        return JSONResponse(advisor.ask(question), headers={'Cache-Control': 'no-store'})
 
     @routes.get('/runtime')
     def runtime():
@@ -206,4 +251,5 @@ def router(db, receipt_wake):
 
     for resource in ('users', 'categories', 'notifications', 'purchases', 'income', 'savings', 'recurring-bills', 'wishlist-items', 'approval-requests', 'comments'):
         routes.add_api_route('/'+resource, collection(resource), methods=['GET'], name='list_'+resource)
-    return routes
+    api.include_router(routes)
+    return api

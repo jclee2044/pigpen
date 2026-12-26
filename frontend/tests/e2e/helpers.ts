@@ -11,6 +11,6 @@ export async function seed(page:Page,request:APIRequestContext,label:string){
  const user=await command(request,'user.create',{name:label}) as User
  await page.goto('/profiles');await page.getByRole('button',{name:new RegExp(label)}).click()
  await expect(page.getByTestId('selected-profile')).toHaveText(label)
- await expect(page.getByRole('heading',{name:'Home',exact:true})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Ask Sir Pennysworth',exact:true})).toBeVisible()
  return user
 }

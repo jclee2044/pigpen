@@ -21,7 +21,7 @@ test('recurring budgets, shared empty states and every page at iPhone widths',as
  for(const width of [320,375,390,430]){
   await page.setViewportSize({width,height:844})
   for(const route of ['/','/purchases','/budget','/wish-lists','/approvals','/notifications','/profiles','/settings']){
-   await page.goto(route);await expect(route==='/'?page.getByRole('heading',{name:'Home',exact:true}):page.locator('main h1')).toBeVisible()
+   await page.goto(route);await expect(route==='/'?page.getByRole('heading',{name:'Ask Sir Pennysworth',exact:true}):page.locator('main h1')).toBeVisible()
    if(route==='/wish-lists')await page.getByRole('combobox',{name:'Wish-list owner'}).selectOption(actor.id)
    if(route==='/approvals')await page.getByRole('combobox',{name:'Show requests'}).selectOption('mine')
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${route} at ${width}`).toBe(true)

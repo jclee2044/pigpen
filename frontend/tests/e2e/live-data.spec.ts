@@ -11,7 +11,7 @@ async function addProfile(page:Page,name:string){
  await page.getByLabel('Display name').fill(name)
  await page.getByRole('button',{name:'Create profile',exact:true}).click()
  await expect(page.getByTestId('selected-profile')).toHaveText(name)
- await expect(page.getByRole('heading',{name:'Home',exact:true})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Ask Sir Pennysworth',exact:true})).toBeVisible()
 }
 
 async function addPurchase(page:Page,item:string,amount:string,date:string){
