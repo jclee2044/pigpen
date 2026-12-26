@@ -11,7 +11,7 @@ export function monthPlan(records:Records,month:string){
  const budget=records['budget-months'].find(x=>!x.deleted&&x.month===(source?.month??month))
  let allocations=budget?records.allocations.filter(x=>!x.deleted&&x.budget_month_id===budget.id):source?.inherited_allocations??[]
  if(!exact)allocations=allocations.filter(x=>ids.has(x.category_id))
- return {ids,allocations,expected:budget?.expected_income_minor??source?.inherited_income_minor??0,established:!!exact}
+ return {ids,allocations,locks:source?.budget_locks??[],percentages:source?.percentage_locks??[],expected:budget?.expected_income_minor??source?.inherited_income_minor??0,established:!!exact}
 }
 export function monthCategories(records:Records,month:string){
  const ids=monthPlan(records,month).ids

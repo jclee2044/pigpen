@@ -1,47 +1,54 @@
+import { validateBudget } from '../lib/budgetAllocator'
 import { computed,reactive } from 'vue'
 import type { Kind,Payloads } from '../api/generated'
 import { ApiError,request,execute,operation } from '../api/client'
-import { emptyRecords,type Snapshot,type Resources,type ChangePage,type RuntimeInfo } from '../api/models'
-import { readMeta,writeMeta,pending as readPending,savePending,removePending,commitCache,type CachedSnapshot,type Pending } from '../lib/storage'
+import { emptyRecords,type Snapshot,type Resources,type ChangePage } from '../api/models'
+import { readMeta,writeMeta,pending as readPending,savePending,removePending,claimBudgetDraft,commitCache,type CachedSnapshot,type Pending } from '../lib/storage'
 import { applyPage } from '../lib/sync'
 import { orderCategories } from '../lib/categoryOrder'
-import type { Category } from '../api/models'
 
 export class PendingSubmissionError extends Error { constructor(public submissionId:string,text:string){super(text);this.name='PendingSubmissionError'} }
-export const state=reactive({records:emptyRecords(),selectedId:'',deviceId:'',booted:false,hasCache:false,online:navigator.onLine,busy:false,syncing:false,pending:[] as Pending[],lastSync:'',error:'',notice:'',environment:null as RuntimeInfo['environment']|null})
-// Online reorder writes are durable, but need no waiting-to-sync notice while running.
+export const state=reactive({records:emptyRecords(),selectedId:'',deviceId:'',booted:false,hasCache:false,online:navigator.onLine,busy:false,syncing:false,pending:[] as Pending[],lastSync:'',error:'',notice:''})
+// An active submission owns its pending record until it finishes or yields to replay.
 export const submittingOperations=reactive(new Set<string>())
 export const activeUser=computed(()=>state.records.users.find(x=>x.id===state.selectedId&&x.active&&!x.deleted))
 export const household=computed(()=>state.records.household[0])
-export const offlineKinds=new Set<Kind>(['purchase.create','request.create','vote.set'])
+export const offlineKinds=new Set<Kind>(['purchase.create','request.create','vote.set','budget.set'])
+export const orderedCategories = computed(() =>
+ orderCategories(state.records.categories.filter(c=>!c.deleted),household.value?.category_order))
 export const rows=<K extends keyof Resources>(key:K):Resources[K][]=>{
- const result=state.records[key].filter(x=>!x.deleted) as Resources[K][]
- return key==='categories'?orderCategories(result as Category[],household.value?.category_order) as Resources[K][]:result
+ return (key==='categories'?orderedCategories.value:state.records[key].filter(x=>!x.deleted)) as Resources[K][]
 }
-let runtimeLoading=false
-function identifyServer(){
- if(state.environment||runtimeLoading)return
- runtimeLoading=true
- // Optional metadata must never block financial reads or queued writes.
- void request<RuntimeInfo>('/runtime',{},3000).then(info=>{
-  if(['production','development','test'].includes(info.environment))state.environment=info.environment
- }).catch(()=>{}).finally(()=>{runtimeLoading=false})
+function byId<K extends keyof Resources>(key: K) {
+ return computed(() => new Map(rows(key).map(row => [row.id, row])))
+}
+export const categoriesById = byId('categories')
+export const usersById = byId('users')
+export const purchasesById = byId('purchases')
+// Keep the last committed plain snapshot separate from Vue's reactive proxies.
+let local: CachedSnapshot | undefined
+function publish(cache: CachedSnapshot) {
+ local = cache
+ state.records = { ...emptyRecords(), ...cache.records }
+ state.lastSync = cache.lastSync
+ state.hasCache = true
 }
 export async function refresh(replace=false){
- const snapshot=await request<Snapshot>('/sync/snapshot')
- const stamp=new Date().toISOString()
- const committed=await commitCache({...snapshot,lastSync:stamp},replace)
- state.records=committed.records;state.lastSync=committed.lastSync;state.hasCache=true;state.online=true
- identifyServer()
+ const snapshot=await request<Snapshot>('/sync/snapshot',{headers:{'X-PigPen-Cursor':'start'}})
+ publish(await commitCache({...snapshot,lastSync:new Date().toISOString()},replace))
+ state.online=true
 }
 export async function boot(){
  try{
-  const cache=await readMeta<Snapshot&{lastSync:string}>('cache')
-  if(cache){state.records={...emptyRecords(),...cache.records};state.lastSync=cache.lastSync;state.hasCache=true}
-  state.selectedId=await readMeta<string>('selected-profile')??''
-  state.deviceId=await readMeta<string>('device')??crypto.randomUUID();await writeMeta('device',state.deviceId)
-  state.pending=await readPending()
-  try{await refresh()}catch(error){if(error instanceof ApiError&&error.status===0)state.online=false;else state.error=message(error);if(!state.hasCache)state.error=message(error)}
+  const [cache, selected, device, pending] = await Promise.all([
+   readMeta<CachedSnapshot>('cache'), readMeta<string>('selected-profile'), readMeta<string>('device'), readPending()
+  ])
+  state.selectedId=selected??''
+  state.deviceId=device??crypto.randomUUID()
+  if(!device)await writeMeta('device',state.deviceId)
+  state.pending=pending
+  if(cache){publish(cache);state.booted=true}
+  await synchronize()
  }catch(error){state.error='Local storage is unavailable. PigPen cannot safely save actions on this device. '+message(error)}
  finally{state.booted=true}
 }
@@ -76,22 +83,35 @@ async function bindCurrentProfile(){
  }
  if(navigator.locks)await navigator.locks.request('pigpen-profile-binding',bind);else await bind()
 }
-export async function mutate<K extends Kind>(kind:K,data:Payloads[K],entity?:string):Promise<unknown>{
+export async function mutate<K extends Kind>(kind:K,data:Payloads[K],entity?:string,replaceBudgetId?:string):Promise<unknown>{
  if(!state.online&&!offlineKinds.has(kind))throw new Error('Reconnect to make this change.')
  const actor=activeUser.value?.id??null
  if(!actor&&!['household.initialize','user.create'].includes(kind))throw new Error('Select your profile first.')
  const op=operation(kind,data,actor,entity)
- const item:Pending={operation:op,state:'queued'}
- await savePending(item)
+ const budget=op.kind==='budget.set'
+ if(op.kind==='budget.set')validateBudget(op.data.expected_income_minor??0,(op.data.allocations??[]).map(row=>row.amount_minor))
+ let item:Pending={operation:op,state:'queued',...(budget?{budgetDraft:true}:{})}
  submittingOperations.add(op.operation_id)
  try{
-  state.pending=await readPending()
-  if(!state.online){state.notice='Saved on this device. Waiting to sync.';return undefined}
+  try{await savePending(item,replaceBudgetId)}finally{state.pending=await readPending()}
+  // The pending panel follows the saved operation through reconnect and replay.
+  if(!state.online)return undefined
+  if(budget){
+   try{await pullChanges()}catch(error){
+    if(error instanceof ApiError&&error.status===0)state.online=false
+    return undefined
+   }
+   if(!navigator.onLine)return undefined
+   const claimed=await claimBudgetDraft(op.operation_id)
+   if(!claimed){state.pending=await readPending();return undefined}
+   item=claimed
+  }
   state.busy=true
   try{
    const outcome=await execute(op)
-   await removePending(op.operation_id);state.pending=await readPending()
-   try{await refresh()}catch{state.notice='Saved on the server. Refresh to load the latest records.'}
+   await removePending(op.operation_id)
+   try{await pullChanges()}catch{state.notice='Saved on the server. Refresh to load the latest records.'}
+   state.pending=await readPending()
    return outcome.result
   }catch(error){
    const blocked=error instanceof ApiError&&error.status>=400&&error.status<500
@@ -100,14 +120,19 @@ export async function mutate<K extends Kind>(kind:K,data:Payloads[K],entity?:str
    else await savePending(item)
    state.pending=await readPending()
    if(error instanceof ApiError&&error.status===0)state.online=false
+   if(budget&&!blocked)return undefined
    if(!blocked)throw new PendingSubmissionError(op.operation_id,'Your submission is saved on this device. Retry it to check the server outcome safely.')
    throw error
   }finally{state.busy=false}
  }finally{submittingOperations.delete(op.operation_id)}
 }
 export async function retryPending(id:string){
- const item=(await readPending()).find(x=>x.operation.operation_id===id);if(!item)return
- try{const outcome=await execute(item.operation);await removePending(id);state.pending=await readPending();await refresh();return outcome.result}
+ let item=(await readPending()).find(x=>x.operation.operation_id===id);if(!item)return
+ if(item.budgetDraft){
+  if(!state.online)throw new Error('Reconnect to sync the saved budget.')
+  item=await claimBudgetDraft(id);if(!item)return
+ }
+ try{const outcome=await execute(item.operation);await removePending(id);state.pending=await readPending();await pullChanges();return outcome.result}
  catch(error){if(error instanceof ApiError&&error.status>=400&&error.status<500)await savePending({...item,state:'blocked',error:message(error),details:error.details});state.pending=await readPending();throw error}
 }
 export async function discardBlocked(id:string){const item=(await readPending()).find(x=>x.operation.operation_id===id);if(item?.state!=='blocked')throw new Error('Resolve whether this action reached the server before discarding it.');await removePending(id);state.pending=await readPending()}
@@ -115,16 +140,24 @@ export function setError(error:unknown){state.error=message(error)}
 
 
 let inFlight:Promise<void>|undefined
-async function pullChanges(){
- let cache=await readMeta<CachedSnapshot>('cache')
- if(!cache){await refresh();return}
+export async function pullChanges(){
  for(let pages=0;pages<10000;pages++){
+  const cache=local
+  if(!cache?.cursor_token){await refresh(true);return}
   let page:ChangePage
-  try{page=await request<ChangePage>('/sync/pull?cursor='+cache.cursor+'&limit=100')}catch(error){if(error instanceof ApiError&&error.status===409&&error.code==='cursor'){await refresh(true);return}throw error}
+  try{
+   page=await request<ChangePage>('/sync/pull?cursor='+cache.cursor+'&limit=100',
+    {headers:{'X-PigPen-Cursor':cache.cursor_token}})
+  }catch(error){
+   if(error instanceof ApiError&&error.status===409&&error.code==='cursor'){await refresh(true);return}
+   throw error
+  }
+  if(cache!==local)continue // A concurrent save or recovery published a newer base.
   const next=applyPage(cache,page)
-  cache=await commitCache({...next,lastSync:new Date().toISOString()})
-  state.records={...emptyRecords(),...cache.records};state.lastSync=cache.lastSync;state.online=true;state.hasCache=true
-  identifyServer()
+  const lastSync=new Date().toISOString()
+  if(next===cache)state.lastSync=lastSync
+  else publish(await commitCache({...next,lastSync}))
+  state.online=true
   if(!page.has_more)return
  }
  throw new Error('There are more changes to load. Sync again to continue.')
@@ -134,8 +167,17 @@ async function synchronizeInside(){
  try{
   const epoch=selectionEpoch;const selected=await readMeta<string>('selected-profile');if(selected&&epoch===selectionEpoch)state.selectedId=selected
   // Replay persisted envelopes verbatim. This also resolves uncertain online-only submissions.
-  for(const item of await readPending()){
-   if(item.state==='blocked')continue
+  let checkedBudgetConnection=false
+  for(const saved of await readPending()){
+   if(saved.state==='blocked'||submittingOperations.has(saved.operation.operation_id))continue
+   if(saved.budgetDraft&&!checkedBudgetConnection){
+    // Keep an unsent draft editable if the phone has a network but cannot reach PigPen.
+    if(!navigator.onLine)break
+    await pullChanges()
+    checkedBudgetConnection=true
+   }
+   const item=saved.budgetDraft?await claimBudgetDraft(saved.operation.operation_id):saved
+   if(!item)continue
    try{await execute(item.operation);await removePending(item.operation.operation_id)}
    catch(error){
     const blocked=error instanceof ApiError&&error.status>=400&&error.status<500
@@ -143,14 +185,14 @@ async function synchronizeInside(){
     if(!blocked)throw error
    }
   }
-  state.pending=await readPending()
   await pullChanges()
+  state.pending=await readPending()
   state.error=''
   if(activeUser.value)await bindCurrentProfile()
  }catch(error){
   state.pending=await readPending()
   if(error instanceof ApiError&&error.status===0)state.online=false
-  else state.error=message(error)
+  if(state.online||!state.hasCache)state.error=message(error)
  }finally{state.syncing=false}
 }
 export function synchronize():Promise<void>{

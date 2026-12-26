@@ -23,8 +23,10 @@ function canRemove(category:Category){return canEdit(category)&&!(category.kind=
  <CategoryDeleteDialog v-if="deleting" :category="deleting" :month="month" @close="deleting=undefined" @deleted="deleting=undefined" />
  <CategoryForm v-else-if="editing||adding" :month="month" :category="editing" :parent-category="parent" @close="editing=undefined;adding=false;parent=undefined" />
  <AppDialog v-else title="Manage categories" @close="emit('close')">
-  <p class="text-small">{{month}}</p>
-  <div class="category-toolbar"><button class="button primary icon-only" aria-label="Add category" title="Add category" :disabled="!state.online" @click="adding=true"><AppIcon name="plus" /></button></div>
+  <div class="category-toolbar">
+   <small>{{month}}</small>
+   <button class="button primary icon-only" aria-label="Add category" title="Add category" :disabled="!state.online" @click="adding=true"><AppIcon name="plus" /></button>
+  </div>
   <div class="category-list"><div v-for="group in groups" :key="group.parent.id" class="category-group" :aria-label="group.parent.name">
    <SwipeWish v-for="category in group.items" :key="category.id" :id="category.id" :name="category.name+' category'" action-label="Remove" :enabled="canRemove(category)&&state.online" :open="openId===category.id" @reveal="openId=$event" @delete="deleting=category">
     <div class="category-row" :class="{'subcategory-row':category.parent_id}">
@@ -37,7 +39,7 @@ function canRemove(category:Category){return canEdit(category)&&!(category.kind=
  </AppDialog>
 </template>
 <style scoped>
-.category-toolbar{display:flex;justify-content:flex-end;margin-bottom:12px}
+.category-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .category-list{display:grid;gap:12px}
 .category-group{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:0 12px;min-width:0}
 .category-group :deep(.wish-swipe){border-radius:0}

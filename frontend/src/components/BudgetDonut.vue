@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { sliceColor } from '../lib/budgetAllocator'
 import FitMoney from './FitMoney.vue'
 import { money } from '../lib/money'
-const props=defineProps<{expected:number;rows:{id:string;name:string;allocated:number;active:boolean;kind?:string}[]}>()
-const colors=['#a94665','#6a8261','#d99b47','#718eb4','#9b79ab','#c66e50','#4b9392','#b98091','#858044','#827169']
+const props=defineProps<{expected:number;remaining:number;rows:{id:string;name:string;allocated:number;active:boolean;kind?:string}[]}>()
 const entries=computed(()=>{
- const rows=props.rows.filter(x=>x.active||x.allocated).map(x=>({...x,name:x.name.toLowerCase()==='uncategorized'?x.name+' (allocated)':x.name}))
+ const rows=props.rows.filter(x=>x.active||x.allocated).map(x=>({...x,name:x.name.toLowerCase()==='buffer'?x.name+' (category)':x.name}))
  const allocated=rows.reduce((n,x)=>n+x.allocated,0)
  const personalIndex=rows.findIndex(x=>x.kind==='personal')
- rows.splice(personalIndex<0?rows.length:personalIndex,0,{id:'unallocated-income',name:'Uncategorized',allocated:Math.max(0,props.expected-allocated),active:true})
+ rows.splice(personalIndex<0?rows.length:personalIndex,0,{id:'unallocated-income',name:'Buffer',allocated:Math.max(0,props.expected-allocated),active:true})
  const total=rows.reduce((n,x)=>n+x.allocated,0)
  let offset=0
- return rows.map((row,index)=>{const percent=total?row.allocated/total*100:0;const entry={...row,percent,offset,color:colors[index]??`hsl(${(index*137.5)%360} 35% 48%)`};offset+=percent;return entry})
+ return rows.map((row,index)=>{const percent=total?row.allocated/total*100:0;const entry={...row,percent,offset,color:sliceColor(index)};offset+=percent;return entry})
 })
 const chartId=useId()
 const selectedId=ref<string|null>(null)
@@ -130,18 +130,18 @@ onMounted(()=>{
 })
 onBeforeUnmount(()=>{observer?.disconnect();document.removeEventListener('pointerdown',dismissOutside,true);document.removeEventListener('pointermove',dismissHoverOutside,true);document.removeEventListener('pointerout',dismissHoverWindow,true)})
 const total=computed(()=>entries.value.reduce((n,x)=>n+x.allocated,0))
+const buffer=computed(()=>entries.value.find(x=>x.id==='unallocated-income')?.allocated??0)
 const overBudget=computed(()=>Math.max(0,props.rows.reduce((n,x)=>n+x.allocated,0)-props.expected))
 </script>
 <template>
-<section class="card budget-chart" aria-label="Budget allocation by category">
- <div class="budget-donut"><svg ref="wheel" data-touch-interactive viewBox="0 0 120 120" role="listbox" tabindex="0" :class="{'pointer-focus':pointerFocus}" @blur="pointerFocus=false" aria-label="Budget categories. Tap or drag around the wheel, or use arrow keys to select." :aria-activedescendant="selected&&selected.percent>0?`${chartId}-${selected.id}`:undefined" @pointerdown="startSelection" @pointermove="moveSelection" @pointerup="endSelection" @pointercancel="endSelection" @lostpointercapture="endSelection" @keydown="selectWithKeyboard"><circle aria-hidden="true" cx="60" cy="60" r="46" fill="none" stroke="var(--line)" stroke-width="17"/><circle v-for="entry in segments" :id="`${chartId}-${entry.id}`" :key="entry.id" role="option" :aria-label="description(entry)" :aria-selected="selected?.id===entry.id" :class="{'segment-muted':selected&&selected.percent>0&&selected.id!==entry.id}" cx="60" cy="60" r="46" fill="none" :stroke="entry.color" :stroke-width="selected?.id===entry.id?20:17" pathLength="100" :stroke-dasharray="`${entry.percent} ${100-entry.percent}`" :stroke-dashoffset="-entry.offset" transform="rotate(-90 60 60)" /></svg><div class="donut-center" role="status" aria-live="polite" aria-atomic="true"><div v-if="selected" class="donut-callout" :aria-label="description(selected)"><small class="donut-category" :title="selected.name">{{selected.name}}</small><FitMoney class="donut-total" :amount="selected.allocated" /><small class="donut-share">{{expected>0?`${(selected.allocated/expected*100).toFixed(1)}%`:'No expected income'}}</small></div><template v-else><small>Expected income</small><FitMoney class="donut-total" :amount="expected" /></template></div></div>
+<section class="budget-chart" aria-label="Budget allocation by category">
+ <div class="budget-donut"><svg ref="wheel" data-touch-interactive viewBox="0 0 120 120" role="listbox" tabindex="0" :class="{'pointer-focus':pointerFocus}" @blur="pointerFocus=false" aria-label="Budget categories. Tap or drag around the wheel, or use arrow keys to select." :aria-activedescendant="selected&&selected.percent>0?`${chartId}-${selected.id}`:undefined" @pointerdown="startSelection" @pointermove="moveSelection" @pointerup="endSelection" @pointercancel="endSelection" @lostpointercapture="endSelection" @keydown="selectWithKeyboard"><circle aria-hidden="true" cx="60" cy="60" r="46" fill="none" stroke="var(--line)" stroke-width="17"/><circle v-for="entry in segments" :id="`${chartId}-${entry.id}`" :key="entry.id" role="option" :aria-label="description(entry)" :aria-selected="selected?.id===entry.id" :class="{'segment-muted':selected&&selected.percent>0&&selected.id!==entry.id}" cx="60" cy="60" r="46" fill="none" :stroke="entry.color" :stroke-width="selected?.id===entry.id?20:17" pathLength="100" :stroke-dasharray="`${entry.percent} ${100-entry.percent}`" :stroke-dashoffset="-entry.offset" transform="rotate(-90 60 60)" /></svg><div class="donut-center" role="status" aria-live="polite" aria-atomic="true"><div v-if="selected" class="donut-callout" :aria-label="description(selected)"><small class="donut-category" :title="selected.name">{{selected.name}}</small><FitMoney class="donut-total" :amount="selected.allocated" /><small class="donut-share">{{expected>0?`${(selected.allocated/expected*100).toFixed(1)}%`:'No expected income'}}</small></div><template v-else><small>{{overBudget?'Planned':buffer?'in Buffer':'Remaining'}}</small><FitMoney class="donut-total" :amount="overBudget?total:buffer||remaining" /></template></div></div>
  <ul ref="legend" data-touch-interactive class="budget-legend" @pointerdown="startLegendSelection" @pointermove="moveLegendSelection" @pointerup="endLegendSelection" @pointercancel="endLegendSelection" @lostpointercapture="endLegendSelection" @click.capture="clickLegend" @keydown.esc="selectedId=null" :style="{'--legend-columns':legendColumns}"><li v-for="(entry,index) in entries" :key="entry.id" :style="legendPositions[index]"><button type="button" :data-category-id="entry.id" :aria-pressed="selected?.id===entry.id" @pointerenter="hoverLegendCategory($event,entry.id)" @click="selectedId=entry.id"><span class="legend-swatch" :style="{background:entry.color}"/><span>{{entry.name}}</span></button></li></ul>
- <p v-if="overBudget" class="text-small chart-empty">Budgets exceed expected income by {{money(overBudget)}}. Percentages show shares of total allocations; Uncategorized is 0%.</p>
  <p v-if="!total" class="text-small chart-empty">Set category amounts to see your budget breakdown.</p>
 </section>
 </template>
 <style scoped>
-.budget-chart{display:flex;flex-direction:column;align-items:center;gap:28px;margin-bottom:22px}
+.budget-chart{display:flex;flex-direction:column;align-items:center;gap:20px;margin:8px -24px 22px;padding-inline:24px}
 .budget-donut{position:relative;width:75%;max-width:300px;aspect-ratio:1;flex-shrink:0}
 .budget-donut svg{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;border-radius:50%;outline:none;-webkit-tap-highlight-color:transparent}
 .budget-donut svg:focus-visible:not(.pointer-focus){outline:3px solid var(--focus);outline-offset:4px}
@@ -165,5 +165,6 @@ const overBudget=computed(()=>Math.max(0,props.rows.reduce((n,x)=>n+x.allocated,
  .budget-legend li{width:calc(100% - 32px);max-width:180px;justify-self:center}
  .chart-empty{grid-column:1 / -1}
 }
-@media(max-width:480px){.budget-chart{gap:22px;padding:16px}.budget-donut{max-width:240px}.donut-total{font-size:20px}.donut-center small{font-size:10px}}
+@media(max-width:760px){.budget-chart{margin-inline:-12px}}
+@media(max-width:480px){.budget-chart{gap:16px;padding-inline:16px;margin-block:2px 20px}.budget-donut{max-width:240px}.donut-total{font-size:20px}.donut-center small{font-size:10px}}
 </style>

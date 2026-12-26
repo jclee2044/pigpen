@@ -13,3 +13,14 @@ describe('monthly categories',()=>{
  it('retains removed parent spending and Other in historical totals',()=>{const r=fixture();r.categories.push({...category('child'),parent_id:'food'});r.purchases=[{...row,id:'p',category_id:'child',amount_minor:250,transaction_date:'2040-02-02'} as Purchase,{...row,id:'other',category_id:OTHER_CATEGORY_ID,category_explanation:'Permit',amount_minor:150,transaction_date:'2040-02-02'} as Purchase];const result=summary(r,'2040-02');expect(result.spent).toBe(400);expect(result.rows.find(x=>x.id==='food')?.actual).toBe(250);expect(result.rows.find(x=>x.id===OTHER_CATEGORY_ID)?.actual).toBe(150)})
  it('does not interpret an explicitly empty membership as inheritance',()=>{const r=fixture();r['category-months']=[month('2040-01',[])];expect(monthCategories(r,'2040-02').map(x=>x.id)).toEqual([OTHER_CATEGORY_ID])})
 })
+
+it('counts parent, child and savings once and omits deleted and other-month spending',()=>{
+ const r=fixture()
+ r.categories.push({...category('child'),parent_id:'food'},{...category('savings'),kind:'savings'})
+ r.purchases=['food','child','child','food'].map((category_id,i)=>({...row,id:String(i),category_id,amount_minor:100+i,deleted:i===2,transaction_date:i===3?'2040-03-01':'2040-02-29'} as Purchase))
+ r.savings=[{...row,id:'saving',kind:'contribution',user_id:'u',amount_minor:300,transaction_date:'2040-02-29',description:''}]
+ const result=summary(r,'2040-02')
+ expect(result.spent).toBe(201)
+ expect(result.rows.find(x=>x.id==='food')?.actual).toBe(201)
+ expect(result.rows.find(x=>x.id==='savings')?.actual).toBe(300)
+})

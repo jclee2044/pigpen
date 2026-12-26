@@ -31,11 +31,11 @@ watch(()=>props.rows,async()=>{await nextTick();fit()},{deep:true})
 onBeforeUnmount(()=>observer?.disconnect())
 </script>
 <template>
-<section ref="box" class="card budget-table">
- <table ref="table">
+<section ref="box" class="budget-table">
+ <table ref="table" aria-label="Budget by category">
   <colgroup><col class="category-column" /><col /><col /><col /></colgroup>
   <thead><tr><th><span>Category</span></th><th class="right"><span>Budgeted</span></th><th class="right"><span>Actual</span></th><th class="right"><span>Remaining</span></th></tr></thead>
-  <tbody><tr v-for="c in rows.filter(x=>x.active||x.actual||x.allocated)" :key="c.id"><td><strong>{{c.name}}</strong><small v-if="!c.active"> · Archived</small></td><td class="right"><span class="table-number">{{money(c.allocated)}}</span></td><td class="right"><span class="table-number">{{money(c.actual)}}</span></td><td class="right" :class="{negative:c.remaining<0}"><span class="table-number">{{money(c.remaining)}}</span></td></tr></tbody>
+  <tbody><tr v-for="c in rows.filter(x=>x.active||x.actual||x.allocated)" :key="c.id"><td><strong>{{c.name}}</strong><small v-if="!c.active"> · Removed</small></td><td class="right"><span class="table-number">{{money(c.allocated)}}</span></td><td class="right"><span class="table-number">{{money(c.actual)}}</span></td><td class="right" :class="{negative:c.remaining<0}"><span class="table-number">{{money(c.remaining)}}</span></td></tr></tbody>
  </table>
 </section>
 </template>
@@ -45,8 +45,15 @@ table{table-layout:fixed;font-size:calc(16px * var(--table-scale,1))}
 .category-column{width:28%}
 th{font-size:calc(14px * var(--table-scale,1))}
 th span,.table-number{display:inline-block;white-space:nowrap}
-td{border:0;padding-top:9px;padding-bottom:9px}
+td{padding-top:12px;padding-bottom:12px}
+th:first-child,td:first-child{padding-left:0}
+th:last-child,td:last-child{padding-right:0}
 td:first-child{overflow-wrap:anywhere}
 td small{font-size:inherit}
-@media(max-width:760px){th,td{padding-left:4px;padding-right:4px}}
+@media(max-width:760px){
+ .category-column{width:31%}
+ th,td{padding-inline:3px}
+ th{font-size:calc(13px * var(--table-scale,1))}
+ table{font-size:calc(14px * var(--table-scale,1))}
+}
 </style>

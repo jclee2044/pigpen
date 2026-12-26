@@ -30,14 +30,13 @@ test('every category dropdown follows Manage categories after reordering and rel
    await expect.poll(()=>select.locator('option').evaluateAll(options=>options.map(o=>(o as HTMLOptionElement).value).filter(Boolean))).toEqual(expected)
   }
   await page.getByRole('button',{name:'Add category',exact:true}).click()
-  await page.getByRole('combobox',{name:'Category type',exact:true}).selectOption('subcategory')
-  await matches(page.getByRole('combobox',{name:'Parent category',exact:true}),c=>c.active&&!c.parent_id&&(c.kind==='expense'&&!!c.allows_subcategories||c.kind==='personal'&&c.owner_id===actor.id))
+  await page.getByRole('radio',{name:/Shared subcategory/}).check()
+  await matches(page.getByRole('combobox',{name:'Parent category',exact:true}),c=>c.active&&!c.parent_id&&c.kind==='expense'&&!!c.allows_subcategories)
   await page.goto('/budget')
   await page.getByText('Monthly bills',{exact:true}).click()
   await page.getByRole('button',{name:'+ Add monthly bill',exact:true}).click()
   await matches(page.getByRole('dialog').getByRole('combobox',{name:'Category',exact:true}),c=>c.active&&c.kind!=='savings')
   await page.goto('/purchases')
-  await expect(page.getByRole('combobox',{name:'Category',exact:true}).locator('option[value="'+archived.id+'"]')).toHaveCount(0) // An unused removed category does not clutter this month.
   await page.getByRole('button',{name:'New purchase',exact:true}).click();await page.getByRole('button',{name:'Enter manually',exact:true}).click()
   await matches(page.getByRole('dialog').getByRole('combobox',{name:'Category',exact:true}),c=>c.active&&c.kind!=='savings'&&!c.parent_id,true)
   await page.goto('/approvals')

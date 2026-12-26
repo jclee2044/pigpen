@@ -4,14 +4,16 @@ import {seed,command} from './helpers'
 
 test('budget editing formats currency, manages categories and charts allocations without wrapping',async({page,request},info)=>{
  const actor=await seed(page,request,'Budget editor')
- const category=await command(request,'category.create',{name:'Donut category',kind:'expense'},actor.id)
- const uncategorized=await command(request,'category.create',{name:'Second allocation',kind:'expense'},actor.id)
+ const category=await command(request,'category.create',{name:'Donut category',kind:'expense',month:'2025-04'},actor.id)
+ const snapshot=await (await request.get('/api/v1/sync/snapshot')).json()
+ const monthRevision=snapshot.records['category-months'].find((entry:{month:string})=>entry.month==='2025-04').revision
+ const uncategorized=await command(request,'category.create',{name:'Second allocation',kind:'expense',month:'2025-04',month_revision:monthRevision},actor.id)
  await command(request,'budget.set',{month:'2025-04',expected_income_minor:9000000000000,allocations:[{category_id:category.id,amount_minor:3000000000000},{category_id:uncategorized.id,amount_minor:1000000000000}]},actor.id)
  await page.goto('/budget')
  await page.getByLabel('Budget month',{exact:true}).fill('2025-04')
  await page.locator('.budget-legend').getByRole('button',{name:'Donut category',exact:true}).click()
  await expect(page.locator('.donut-callout')).toContainText('33.3%')
- await page.locator('.budget-legend').getByRole('button',{name:'Uncategorized',exact:true}).click()
+ await page.locator('.budget-legend').getByRole('button',{name:'Buffer',exact:true}).click()
  await expect(page.locator('.donut-callout')).toContainText('55.6%')
  await page.getByRole('button',{name:'Edit',exact:true}).click()
  const income=page.getByLabel('Expected income ($)',{exact:true})
@@ -22,6 +24,8 @@ test('budget editing formats currency, manages categories and charts allocations
  await income.fill('abc$-1,234.567.8');await income.blur();await expect(income).toHaveValue('1,234.56')
  await income.fill('90000000000');await income.pressSequentially('e+-abc');await income.blur();await expect(income).toHaveValue('90,000,000,000.00')
  await page.getByRole('button',{name:'Add category',exact:true}).click()
+ await expect(page.getByRole('dialog',{name:'Add shared category'})).toBeVisible()
+ await expect(page.getByRole('radio')).toHaveCount(0)
  await page.getByLabel('Category name',{exact:true}).fill('Added from budget')
  await page.getByRole('button',{name:'Save category',exact:true}).click()
  const added=page.getByLabel('Added from budget',{exact:true})
@@ -30,7 +34,7 @@ test('budget editing formats currency, manages categories and charts allocations
  await expect(page.getByRole('dialog')).toHaveCount(0)
  const budget=await (await request.get('/api/v1/budget-months/2025-04')).json()
  expect(budget.allocated_minor).toBe(4000000123400)
- await page.getByRole('button',{name:'Edit',exact:true}).click()
+ await page.getByRole('button',{name:'Edit',exact:true}).click();await page.locator('.precise summary').click()
  await page.getByLabel('Added from budget allocation',{exact:true}).focus()
  await page.keyboard.press('ArrowLeft')
  await page.getByRole('button',{name:'Remove Added from budget category',exact:true}).click()
@@ -38,9 +42,25 @@ test('budget editing formats currency, manages categories and charts allocations
  await expect(page.getByLabel('Added from budget · Removed',{exact:true})).toBeDisabled()
  await page.getByRole('button',{name:'Save budget',exact:true}).click()
  await expect(page.getByRole('dialog')).toHaveCount(0)
- for(const width of [1440,390,320]){
+ for(const width of [1440,393,390,320]){
   await page.setViewportSize({width,height:900})
-  await expect.poll(()=>page.locator('.metrics .fit-money').evaluateAll(elements=>elements.every(box=>{
+  if(width<=760){
+   const month=page.getByLabel('Budget month',{exact:true})
+   const previous=await page.getByRole('button',{name:'Previous month'}).boundingBox()
+   const next=await page.getByRole('button',{name:'Next month'}).boundingBox()
+   // Also simulate a native picker that adds padding outside its declared width.
+   for(const sizing of ['content-box','']){
+    const field=await month.evaluate((el,sizing)=>{
+     el.style.boxSizing=sizing
+     const {left,right,height}=el.getBoundingClientRect()
+     return {left,right,height}
+    },sizing)
+    expect(field.left).toBeGreaterThanOrEqual(previous!.x+previous!.width)
+    expect(field.right).toBeLessThanOrEqual(next!.x)
+    expect(field.height).toBeGreaterThanOrEqual(44)
+   }
+  }
+  await expect.poll(()=>page.locator('.budget-metrics .fit-money').evaluateAll(elements=>elements.every(box=>{
    const text=box.firstElementChild!;return text.getBoundingClientRect().width<=box.clientWidth+1&&getComputedStyle(text).whiteSpace==='nowrap'
   }))).toBe(true)
   await expect.poll(()=>page.locator('.budget-table').evaluate(box=>{
@@ -58,15 +78,14 @@ test('budget editing formats currency, manages categories and charts allocations
  await page.getByLabel('Expected income ($)',{exact:true}).fill('40000001234')
  await page.getByRole('button',{name:'Save budget',exact:true}).click()
  await expect(page.getByRole('dialog')).toHaveCount(0)
- await page.locator('.budget-legend').getByRole('button',{name:'Uncategorized',exact:true}).click()
+ await page.locator('.budget-legend').getByRole('button',{name:'Buffer',exact:true}).click()
  await expect(page.locator('.donut-callout')).toHaveAccessibleName(/\$0\.00, 0\.0% of expected income/)
  await page.getByRole('button',{name:'Edit',exact:true}).click()
  await page.getByLabel('Expected income ($)',{exact:true}).fill('1')
- await page.getByRole('button',{name:'Save budget',exact:true}).click()
- await expect(page.getByRole('dialog')).toHaveCount(0)
- await expect(page.getByText(/Budgets exceed expected income by/)).toBeVisible()
- await page.locator('.budget-legend').getByRole('button',{name:'Uncategorized',exact:true}).click()
- await expect(page.locator('.donut-callout')).toHaveAccessibleName(/\$0\.00, 0\.0% of expected income/)
+ await expect(page.getByRole('button',{name:'Save budget',exact:true})).toBeDisabled()
+ await expect(page.getByText(/Budgets exceed expected income by/)).toHaveCount(0)
+ await page.keyboard.press('Escape')
+ await page.getByRole('button',{name:'Close without saving',exact:true}).click()
  await page.getByLabel('Budget month',{exact:true}).fill('2025-05')
  await expect(page.locator('.budget-legend')).not.toContainText('Added from budget')
 })
@@ -74,11 +93,12 @@ test('budget editing formats currency, manages categories and charts allocations
 test('category drag and keyboard order persist across household profiles',async({page,request})=>{
  await seed(page,request,'Order editor')
  await page.goto('/budget')
- await page.getByRole('button',{name:'Edit',exact:true}).click()
+ await page.getByRole('button',{name:'Edit',exact:true}).click();await page.locator('.precise summary').click()
  const list=page.locator('.category-order-list')
  const names=await list.locator('.allocation-row label').allTextContents()
  expect(names.length).toBeGreaterThan(2)
  const first=list.locator('.category-drag-handle').first()
+ await list.locator(".sortable-category").nth(2).evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}))
  const start=(await first.boundingBox())!,target=(await list.locator('.sortable-category').nth(2).boundingBox())!
  await page.mouse.move(start.x+start.width/2,start.y+start.height/2)
  await page.mouse.down();await page.mouse.move(start.x+start.width/2,target.y+target.height/2,{steps:12});await page.mouse.up()
@@ -94,7 +114,7 @@ test('category drag and keyboard order persist across household profiles',async(
  await page.reload()
  await expect(page.locator('.budget-legend li').first()).toContainText(final[0]!.trim().replace(' · Removed',''))
  await seed(page,request,'Other order viewer')
- await page.goto('/budget');await page.getByRole('button',{name:'Edit',exact:true}).click()
+ await page.goto('/budget');await page.getByRole('button',{name:'Edit',exact:true}).click();await page.locator('.precise summary').click()
  const other=await list.locator('.allocation-row label').allTextContents()
  expect(other.slice(0,final.length)).toEqual(final)
  await page.setViewportSize({width:390,height:844})
@@ -118,7 +138,7 @@ test('budget amount and percentage tabs convert without drift and persist both v
  const category=await command(request,'category.create',{name:'Percentage food',kind:'expense'},actor.id)
  await page.goto('/budget')
  await page.getByLabel('Budget month',{exact:true}).fill('2024-04')
- await page.getByRole('button',{name:'Edit',exact:true}).click()
+ await page.getByRole('button',{name:'Edit',exact:true}).click();await page.locator('.precise summary').click()
  const income=page.getByLabel('Expected income ($)',{exact:true})
  const food=page.getByLabel('Percentage food',{exact:true})
  const dollars=page.getByRole('tab',{name:'Dollars ($)',exact:true})
@@ -138,7 +158,7 @@ test('budget amount and percentage tabs convert without drift and persist both v
  const allocations=await (await request.get('/api/v1/sync/snapshot')).json()
  const allocation=allocations.records.allocations.find((row:{category_id:string})=>row.category_id===category.id)
  expect(allocation.amount_minor).toBe(120000);expect(allocation.percentage_basis_points).toBe(2000)
- await page.reload();await page.getByRole('button',{name:'Edit',exact:true}).click()
+ await page.reload();await page.getByRole('button',{name:'Edit',exact:true}).click();await page.locator('.precise summary').click()
  await expect(food).toHaveValue('1,200.00');await percentages.click();await expect(food).toHaveValue('20.00')
  await income.fill('0');await income.blur();await expect(food).toBeDisabled()
  await expect(page.getByText('Enter expected income above $0 to edit percentages. Dollar amounts are kept.')).toBeVisible()
@@ -148,7 +168,7 @@ test('budget amount and percentage tabs convert without drift and persist both v
  await income.fill('6000');await page.getByRole('button',{name:'Save budget',exact:true}).click()
  await expect(page.getByRole('dialog')).toHaveCount(0)
  await page.getByLabel('Budget month',{exact:true}).fill('2024-05')
- await page.getByRole('button',{name:'Edit',exact:true}).click();await percentages.click();await expect(food).toHaveValue('20.00')
+ await page.getByRole('button',{name:'Edit',exact:true}).click();await page.locator('.precise summary').click();await percentages.click();await expect(food).toHaveValue('20.00')
 })
 
 test('categories can be renamed, removed and added again from the Budget page',async({page,request})=>{
@@ -171,7 +191,7 @@ test('categories can be renamed, removed and added again from the Budget page',a
  }
  await page.keyboard.press('Escape')
  await page.reload()
- await page.getByRole('button',{name:'Edit',exact:true}).click()
+ await page.getByRole('button',{name:'Edit',exact:true}).click();await page.locator('.precise summary').click()
  await expect(page.getByLabel('Weekly groceries',{exact:true})).toBeEnabled()
  await page.keyboard.press('Escape')
  await page.goto('/purchases')
@@ -188,7 +208,8 @@ test('Subscriptions and optional shared category subcategories work end to end',
  await page.getByRole('button',{name:'Manage categories',exact:true}).click()
  await page.getByRole('button',{name:'Add subcategory to Subscriptions',exact:true}).click()
  await page.getByLabel('Category name',{exact:true}).fill('Streaming services')
- await expect(page.getByLabel('Parent category',{exact:true})).toBeDisabled()
+ await expect(page.getByRole('dialog')).toContainText('Spending counts toward the Subscriptions budget.')
+ await expect(page.getByRole('combobox',{name:'Parent category'})).toHaveCount(0)
  await page.getByRole('button',{name:'Save category',exact:true}).click()
  await expect(page.locator('.category-group').filter({has:page.getByRole('button',{name:'Edit name of Subscriptions',exact:true})}).locator('.subcategory-row')).toContainText('Streaming services')
  await page.getByRole('button',{name:'Add category',exact:true}).click()
@@ -211,7 +232,7 @@ test('Subscriptions and optional shared category subcategories work end to end',
   }
  }
  await page.keyboard.press('Escape')
- await page.getByRole('button',{name:'Edit',exact:true}).click()
+ await page.getByRole('button',{name:'Edit',exact:true}).click();await page.locator('.precise summary').click()
  await expect(page.getByLabel('Household services',{exact:true})).toBeVisible()
  await expect(page.getByLabel('Internet service',{exact:true})).toHaveCount(0)
  await page.keyboard.press('Escape')
@@ -219,7 +240,7 @@ test('Subscriptions and optional shared category subcategories work end to end',
  await page.getByLabel('Item or service',{exact:true}).fill('Synthetic internet')
  await page.getByLabel('Amount ($)',{exact:true}).fill('25')
  await expect(page.getByRole('dialog').getByRole('option',{name:'Household services / Internet service',exact:true})).toHaveCount(0)
- await page.getByLabel('Category',{exact:true}).last().selectOption({label:'Household services'})
+ await page.getByRole('dialog').getByLabel('Category',{exact:true}).selectOption({label:'Household services'})
  await page.getByRole('button',{name:'Save',exact:true}).click()
  await expect(page.getByRole('dialog')).toHaveCount(0)
  const snapshot=await(await request.get('/api/v1/sync/snapshot')).json()
@@ -227,8 +248,7 @@ test('Subscriptions and optional shared category subcategories work end to end',
  const child=snapshot.records.categories.find((c:{name:string})=>c.name==='Internet service')
  expect(parent.allows_subcategories).toBe(true);expect(child.parent_id).toBe(parent.id)
  expect(snapshot.records.purchases.some((p:{category_id:string;purchaser_id:string})=>p.category_id===parent.id&&p.purchaser_id===actor.id)).toBe(true)
- await page.getByLabel('Category',{exact:true}).selectOption(parent.id)
- await expect(page.locator('.purchase-row').filter({hasText:'Synthetic internet'})).toHaveCount(1)
+ await expect(page.getByRole('region',{name:'Purchase history'}).getByRole('button',{name:'Synthetic internet',exact:true})).toBeVisible()
  await page.reload();await page.goto('/budget')
  await page.getByRole('button',{name:'Manage categories',exact:true}).click()
  await expect(page.getByRole('button',{name:'Add subcategory to Household services',exact:true})).toBeVisible()
@@ -253,7 +273,7 @@ test('Personal stays last in budget lists and category dropdowns despite an olde
   expect(ids.slice(first).every(id=>personalIds.includes(id))).toBe(true)
  }
  await page.goto('/budget')
- await page.getByRole('button',{name:'Edit',exact:true}).click()
+ await page.getByRole('button',{name:'Edit',exact:true}).click();await page.locator('.precise summary').click()
  await expectPersonalLast(await page.locator('[data-sort-category]').evaluateAll(nodes=>nodes.map(n=>(n as HTMLElement).dataset.sortCategory!)))
  await page.keyboard.press('Escape')
  await page.getByRole('button',{name:'Manage categories',exact:true}).click()
@@ -261,11 +281,10 @@ test('Personal stays last in budget lists and category dropdowns despite an olde
  expect(names.indexOf(shared.name)).toBeLessThan(names.indexOf(personal.name))
  expect(names.indexOf('Personal child')).toBeGreaterThan(names.indexOf(shared.name))
  await page.getByRole('button',{name:'Add category',exact:true}).click()
- await page.getByRole('combobox',{name:'Category type',exact:true}).selectOption('subcategory')
- await expectPersonalLast(await page.getByLabel('Parent category',{exact:true}).locator('option').evaluateAll(options=>options.map(o=>(o as HTMLOptionElement).value).filter(Boolean)))
+ await expect(page.getByRole('radio').last()).toHaveAccessibleName(/Personal subcategory/)
+ await page.getByRole('radio',{name:/Shared subcategory/}).check()
+ await expect(page.getByLabel('Parent category',{exact:true}).locator('option[value="'+personal.id+'"]')).toHaveCount(0)
  await page.goto('/purchases')
- await expect(page.getByLabel('Category',{exact:true})).toBeVisible()
- await expectPersonalLast(await page.getByLabel('Category',{exact:true}).locator('option').evaluateAll(options=>options.map(o=>(o as HTMLOptionElement).value).filter(Boolean)))
  await page.getByRole('button',{name:'New purchase',exact:true}).click();await page.getByRole('button',{name:'Enter manually',exact:true}).click()
  await expectPersonalLast(await page.getByRole('dialog').getByLabel('Category',{exact:true}).locator('option').evaluateAll(options=>options.map(o=>(o as HTMLOptionElement).value).filter(Boolean)))
  await page.reload()
@@ -278,7 +297,7 @@ test('budget category swipe reveals delete and requires confirmation without los
  const category=await command(request,'category.create',{name:'Swipe groceries',kind:'expense'},actor.id)
  await page.setViewportSize({width:390,height:844})
  await page.goto('/budget')
- await page.getByRole('button',{name:'Edit',exact:true}).click()
+ await page.getByRole('button',{name:'Edit',exact:true}).click();await page.locator('.precise summary').click()
  const amount=page.getByLabel(category.name,{exact:true})
  await amount.fill('123.45');await amount.blur()
  const row=page.getByLabel(category.name+' allocation',{exact:true})

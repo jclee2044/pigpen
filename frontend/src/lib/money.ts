@@ -11,6 +11,7 @@ export function parseMoney(input: string, allowZero = true): number {
 const withCents = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'})
 const withoutCents = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:0})
 export const money = (cents: number) => (appearance.showCents ? withCents : withoutCents).format(cents/100)
+export const exactMoney = (cents: number) => withCents.format(cents/100)
 export const inputMoney = (cents: number) => `${Math.trunc(cents/100)}.${String(Math.abs(cents%100)).padStart(2,'0')}`
 export function today(): string { return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()) }
 export const monthLabel = (month: string) => new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(`${month}-15T12:00:00Z`))

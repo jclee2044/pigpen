@@ -7,7 +7,7 @@ test('budget wheel selects by tap, drag, touch and keyboard with income percenta
  const second=await command(request,'category.create',{name:'Wheel housing',kind:'expense'},actor.id)
  const budgetId=crypto.randomUUID()
  let revision:number|undefined
- const setBudget=async(income:number)=>{const result=await command(request,'budget.set',{month:'2035-04',expected_revision:revision,expected_income_minor:income,allocations:[{category_id:first.id,amount_minor:25000},{category_id:second.id,amount_minor:50000}]},actor.id,budgetId);revision=result.revision}
+ const setBudget=async(income:number)=>{const result=await command(request,'budget.set',{month:'2035-04',expected_revision:revision,expected_income_minor:income,allocations:income===0?[]:[{category_id:first.id,amount_minor:25000},{category_id:second.id,amount_minor:50000}]},actor.id,budgetId);revision=result.revision}
  await setBudget(100000)
  await page.goto('/budget');await page.getByLabel('Budget month',{exact:true}).fill('2035-04')
  const wheel=page.getByRole('listbox',{name:/Budget categories/})
@@ -26,7 +26,7 @@ test('budget wheel selects by tap, drag, touch and keyboard with income percenta
  await expect(food).toBeAttached()
  await expect(key).not.toContainText('%')
  await expect(page.locator('.donut-feedback')).toHaveCount(0)
- await expect(page.locator('.donut-center')).toContainText('Expected income')
+ await expect(page.locator('.donut-center')).toContainText('in Buffer')
  await keyFood.click()
  await expect(callout).toHaveAccessibleName(/Wheel food, \$250\.00, 25\.0% of expected income/)
  await expect(food).toHaveAttribute('aria-selected','true')
@@ -39,7 +39,7 @@ test('budget wheel selects by tap, drag, touch and keyboard with income percenta
  await expect(housing).toHaveAttribute('stroke-width','20')
  await keyFood.click()
  await expect(page.locator('.donut-center .donut-callout')).toBeVisible()
- await expect(page.locator('.donut-center')).not.toContainText('Expected income')
+ await expect(page.locator('.donut-center')).not.toContainText('in Buffer')
  await key.getByRole('button',{name:'Housing',exact:true}).click()
  await expect(callout).toHaveAccessibleName(/\$0\.00, 0\.0% of expected income/)
  await expect(wheel.locator('.segment-muted')).toHaveCount(0)
@@ -53,7 +53,7 @@ test('budget wheel selects by tap, drag, touch and keyboard with income percenta
  const center=(await wheel.boundingBox())!
  await page.mouse.click(center.x+center.width/2,center.y+center.height/2)
  await expect(callout).toHaveCount(0)
- await expect(page.locator('.donut-center')).toContainText('Expected income')
+ await expect(page.locator('.donut-center')).toContainText('in Buffer')
  await page.mouse.click(start.x,start.y)
  await page.getByRole('heading',{name:'Budget',exact:true}).click()
  await expect(callout).toHaveCount(0)
@@ -167,12 +167,12 @@ test('budget wheel selects by tap, drag, touch and keyboard with income percenta
  await page.mouse.move(mouseStart.x,mouseStart.y)
  await expect(callout).toContainText('Wheel food')
  await page.screenshot({path:info.outputPath('wheel-selection-phone.png'),fullPage:true})
- await setBudget(50000);await page.reload();await expect(food).toHaveAttribute('stroke-dasharray',/33\.333/);await wheel.focus();await page.keyboard.press('Home')
- await expect(callout).toHaveAccessibleName(/Wheel food, \$250\.00, 50\.0% of expected income/)
- // Geometry uses total allocations when over budget, but callouts always use expected income.
- await expect(food).toHaveAttribute('stroke-dasharray',/33\.333/)
- await setBudget(0);await page.reload();await expect(food).toHaveAccessibleName(/No expected income set/);await wheel.focus();await page.keyboard.press('Home')
+ await setBudget(75000);await page.reload();await expect(food).toHaveAttribute('stroke-dasharray',/33\.333/);await wheel.focus();await page.keyboard.press('Home')
+ await expect(callout).toHaveAccessibleName(/Wheel food, \$250\.00, 33\.3% of expected income/)
+ await setBudget(0);await page.reload();await expect(wheel.getByRole('option')).toHaveCount(0)
+ await keyFood.click()
  await expect(callout).toContainText('No expected income');await expect(callout).not.toContainText('NaN')
+ await keyFood.press('Escape')
  await page.getByLabel('Budget month',{exact:true}).fill('2035-03')
  await expect(wheel.getByRole('option')).toHaveCount(0);await expect(callout).toHaveCount(0)
  const longName='A very long household category name for center layout'
