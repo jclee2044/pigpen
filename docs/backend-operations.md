@@ -138,3 +138,30 @@ Receipt follow-up verification: parser version 9 adds conservative amount confli
 Receipt isolation uses existing OpenCV/numpy from the pinned OCR environment; no new dependencies, models or services. `tools/receipt_image.py` isolates a dominant light-paper boundary before recognition; ambiguous scenes fail with a retake instruction using the existing scan status/error contract. The stored original is unchanged. This is conservative geometric segmentation, not semantic receipt recognition: pale backgrounds, folds, heavy perspective or clipped edges can require a retake, and a white frame cannot prove all content inside it belongs to a receipt. Ready drafts are not reprocessed. Run `backend/.ocr-venv/bin/python tools/test_receipt_image.py` for isolation checks.
 
 Parser v10 and tight-scan boundary refinement: a mostly white footer touching one edge is accepted only with three other near-completely paper-filled edges. This accommodates clipped digital-receipt footers. OCR dollar decimal commas are normalized without treating unmarked comma numbers as dollars. No new dependencies. Existing ready scans keep their original suggestions; rescan to use the new parser.
+
+## Household budget assistant
+
+
+Advisor chat contacts OpenAI when a user asks a question. Each question includes its recent conversation context, the selected month's figures, and bounded read results when needed. Purchase lookup results sent to OpenAI include saved purchase descriptions, including receipt text saved in that field. Raw receipt images are excluded. The service allows two simultaneous questions and eight starts per minute per process, with at most three model calls per question. Use the OpenAI project usage dashboard to monitor spending. Tab reload, Clear conversation, profile changes and month changes clear conversation memory.
+
+### Verified receipt runtime (November 22, 2026)
+
+The live app and push service are pinned by systemd user drop-ins (`pigpen.service.d/50-verified-release.conf` and `pigpen-push.service.d/50-verified-release.conf`) to the verified snapshot `output/receipt-reliable/release-source/backend`. This keeps the receipt release separate from concurrent monthly-category work in the checkout. Static release is `c039134f07f7193e`; schema remains 0014. Preserve this snapshot and `output/receipt-reliable/rollback-source`. A future deployment must explicitly repoint both service drop-ins after verification. Rollback: `backend/.venv/bin/python output/receipt-reliable/deploy.py --rollback`; details and evidence are in `output/receipt-reliable/report.md`.
+
+### Long receipt OCR — December 14, 2026
+
+For portrait images taller than 2,000 pixels and 2.5 times their width, the worker preserves up to 1,280 × 12,000 pixels and reads overlapping bands. It assigns each detected word to a single vertical interval in the joined photo before grouping item and price rows. The review and attachment use the full uploaded JPEG. Parser v13 accepts a printed grocery BALANCE when one clear card tender corroborates the amount. An uncertain total stays editable in review.
+
+## Scanned receipt storage — December 18, 2026
+
+Before upgrading, verify a full recovery backup and retain the previous release. Run the explicit migration and readiness check with the intended environment selected. Migration 0018 adds a nullable internal `receipt_scans.source_key` for the original image identity. Older backups can be restored to a new directory and migrated before startup. Starting the upgraded worker also converts eligible pre-existing scans. Use the earlier release with a restored pre-upgrade backup for full rollback. Reconcile any intervening writes before switching data directories.
+
+The local worker prioritizes OCR and processes one pending storage conversion at a time when idle. It keeps queued, processing and retryable failed scans in their original format. For ready, confirmed and canceled scans it normalizes orientation and encodes grayscale WebP using the existing Pillow installation. It aims for at most one quarter of the input bytes while preserving text, transparency and the full frame. It first tries full resolution. If needed, it can reduce each dimension by up to 20%, keeping the short edge at least 850 pixels when resizing. Tiny or already compressed images may exceed the target. The worker skips animation and dimensions unsupported by WebP, and retains the original when encoding saves no space.
+
+Encoding runs outside the database transaction and image lock. The worker rechecks eligibility, publishes and verifies the immutable object, then switches scan and linked attachment metadata in one transaction. It releases the old object only after commit and only when no active reference remains. Image responses hold a shared lock through transfer. The daily cleanup retries interrupted source removals. A failed conversion leaves the scan usable and can be retried after restart or the next daily pass. A non-null source key prevents another generation of lossy compression. Keep the existing expiry, backup retention and manual upload policies. New snapshots include the current image bytes. Historical and upgrade snapshots retain earlier copies.
+
+## Receipt reader release check — December 19, 2026
+
+The worker locates the reader relative to the running backend snapshot. Include `tools/receipt_ocr.py`, `receipt_image.py`, `receipt_logo.py`, `receipt_motion.py`, `receipt_tip_fields.py` and `receipt-models.json` in that snapshot's tools directory. Retain the project OCR environment, models and test fixtures. A healthy database alone does not establish that scanning works.
+
+From the staged release root, run `backend/.venv/bin/python -m pytest -q backend/tests/test_receipts.py -k working_receipt_reader` before switching releases. The test checks the package and runs the local reader against a public restaurant fixture. A skipped inference check on a development machine leaves the release unverified. A failed scan with an unexpired photo can use **Retry scan** after the reader is restored. No migration or rewrite of previous suggestions is needed.

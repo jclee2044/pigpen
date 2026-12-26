@@ -137,6 +137,8 @@ Push delivery depends on browser/platform support and network access; it is not 
 
 **Proposed default:** budget, profile, recurring-bill, wish-list, comment, and attachment mutations require connectivity in version 1. Offline purchase edits/deletions are also deferred; new purchases and approval actions are the guaranteed offline writes.
 
+**Confirmed December 18, 2026**. After an initial online visit, the Budget editor can save expected income and category allocations for the selected month without service. This supersedes the proposed connectivity requirement for `budget.set`. The Budget page shows the device's saved amounts and their sync status. Further edits can replace the same profile's unsent changes for that month. PigPen syncs on reconnection or when reopened with access to the server. If the shared budget changed in the meantime, the saved amounts remain available for review alongside the latest shared values. Category management still requires connectivity.
+
 ## 10. Decisions still open
 
 The user confirmed the main requirements. The following unanswered details have proposed defaults above and can be revised before implementation:
@@ -212,3 +214,34 @@ Confirmed receipt retention: scanned photos expire three calendar months after i
 ### Receipt review safeguard — November 9, 2026
 
 Receipt scanning prefills an editable purchase draft. Before saving a scanned draft, explicitly confirm that the amount, currency, date and details were checked against the source photo, including handwritten changes. Unclear totals require manual entry; line items can be incomplete. The existing three-calendar-month scanned-photo expiry and Keep indefinitely override remain in effect, and ordinary backup retention may retain older copies as approved.
+
+## Budget insights
+
+The Home dashboard shows spending highlights for its selected month using confirmed purchases and effective budget allocations. Household members can ask for allocation advice, compare months, or inspect matching purchases. OpenAI uses a shared server key. Questions and follow-ups stay in the current tab session and clear when the profile or budget month changes. Suggestions are advisory. Pending purchases participate after sync.
+
+
+## Monthly category inclusion — November 22, 2026
+
+Confirmed: add or remove categories for the selected month; label the action **Remove**, without archive terminology or an archived-category screen. Preserve historical allocation/spending and cross-month analysis through shared category identities. Purchase entry offers the selected transaction month's categories, including when backdated. Its final option is **Other**, with a required **Please explain** field stored separately from the description. Existing purchases keep their category after removal.
+
+Implementation defaults: establish an independent setup when a month gains budget, category or financial activity; unestablished months preview the latest preceding setup. Freeze elapsed months before editing inheritance. Removal retains existing allocations/spending but omits that category's allocation from subsequent unestablished months. Re-adding reuses identity; name search offers existing matches without listing every removed category. Removing a parent also excludes its children from choices. Personal parents and Other are protected. Shared names/hierarchy/order are not historical snapshots. See [contract and migration details](monthly-categories.md).
+
+## Shared budget wheel — December 24, 2026
+
+Confirmed. Use the approved two-view editor with one draft, explicit lock states, undo and a hard income ceiling. Dragging a divider exchanges money between unlocked neighbors. Lock & split shares a change across the other unlocked categories. The Buffer occupies the unassigned part of the wheel. This supersedes previous guidance allowing plans above income. Actual purchases may still exceed a planned amount.
+
+Implementation choices. Locks travel with the household plan. Existing categories start unlocked, except removed allocations which remain read-only. Existing plans above income require a deliberate rebalance or an income correction before saving. Preserve exact dollar and percentage inputs, category ordering and removal under the editor's expandable details. Keep the user's existing amounts when increasing income and put the difference in Buffer unless it is locked. Never modify a historical plan on read.
+
+## Lock & split editing — December 24, 2026
+
+Confirmed. The budget editor uses Lock & split alone. Retire the adjustable wheel from the editor. Support pressing and holding a category to select several for a joint increase. Tapping the dollar amount lets the user set a fixed value. The existing monthly save, income limit and undo rules still apply.
+
+Implementation choices. Keep the overview chart for reading. Apply the same dollar change to each selected category and redistribute the balance proportionally across unselected, unlocked categories, including an unlocked Buffer. Selection is temporary. Setting a fixed amount locks it in the draft. An explicit edit can update that amount while it stays locked. Use the existing monthly allocations and lock list for persistence.
+
+## Fixed income percentages — December 24, 2026
+
+Confirmed. In Lock & split, show a directly editable percentage immediately to the right of each dollar amount. Allow the user to fix the category by percentage.
+
+Implementation choices. A fixed percentage follows changes to expected income. A fixed dollar amount stays constant. The two choices replace each other. Preserve the chosen percentage to two decimal places with the shared monthly plan, including Buffer. Existing locks remain fixed in dollars.
+
+Requests ordering — New wishes appear first, newest to oldest, above the saved shared order. Manual reordering remains available. Approval requests appear by most recent creation or current positive approval activity, including in filtered views. Stale or withdrawn votes do not raise a request.

@@ -30,9 +30,29 @@ Implementation choice: light mode remains the default until enabled. The Setting
 
 ## Purchase spending overview — November 8, 2026
 
+On mobile, selecting a week lifts the weekly chart and reveals daily columns directly beneath the week buttons. The selected button displays the week’s total and underlines its date range. The daily plot gets 96–116 pixels of vertical space, followed by Week by category. Each day uses the weekly chart’s category colors and includes its total, including zero-spend days. Partial weeks show only dates in the displayed month. Tapping the selected week restores the month view. Reduced motion shows the change immediately.
+
 Confirmed request: replace the purchases month dropdown with one visible month, horizontal swipe navigation, a large monthly spending total, and one bar per week. Tapping a bar shows the week's spending and category breakdown, inspired by the supplied iPhone Screen Time reference.
 
-Implementation choices: weeks run Monday–Sunday and are clipped to the visible month, so adjacent months never contribute to its total. The chart uses stacked category colors; all totals and the purchase list follow the existing category/purchaser filters. A selected week also filters the purchase list; tap it again or choose Show full month to clear selection. Month changes clear the week selection. Previous/next buttons and keyboard-operable week buttons provide alternatives to touch gestures. Empty weeks remain selectable. This uses the existing synchronized purchase/category records with no JSON contract or dependency change. TODO: confirm actual iPhone gesture feel on device.
+December 13, 2026 follow-up. Each category has a down chevron to the right of its total. Tapping the row turns the chevron upward and reveals the date, item, merchant and amount of each purchase contributing to that total. Tapping again collapses the row. Both the full month and selected week support this interaction.
+
+Categories open independently and start collapsed when the period changes. Purchases appear newest first, use the device’s Show cents setting, and display “No merchant recorded” when the purchase has no merchant.
+
+The purchase history at the bottom starts with the five newest purchases for the selected period. Scrolling down toward the end automatically reveals five more at a time until every match is visible. When the page fits without a scrollbar, more rows appear automatically until scrolling is possible or the list finishes. Changing the month, week or day starts the list at five again. The chart and category breakdown use all matching purchases from the synchronized cache.
+
+December 16, 2026 follow-up. In monthly, weekly and daily category lists, tapping anywhere on a purchase row opens that purchase’s usual detail dialog with its saved line items and any available receipt images. Closing the dialog leaves the selected period and expanded category in place.
+
+December 19, 2026 follow-up. The top-level Category dropdown was removed from Purchases. The chart and purchase history include all categories for the selected period, and the expandable rows provide the category breakdown. Adding and editing purchases still use the Category picker.
+
+December 19, 2026 purchase history search. Search sits above the purchase rows alongside a Filters button. This month and All stay visible. Filters expands within the search area to show Custom, Person, Category and Sort by. Search matches words across the purchase item, merchant and saved notes. Custom dates include both endpoints and either date can be left blank. A parent category includes purchases recorded in its subcategories. Filters apply immediately and stay active when the controls collapse. Changing the chart's month, week or day still selects that period for the list. Filters apply to synchronized purchase history, including when offline. The spending chart uses all purchases in its selected period for totals and category shares.
+
+Swiping left across the daily chart selects the next week in the displayed month. Swiping right selects the previous week. Week navigation stops at the first week, the last week or the current week. The monthly chart keeps its month swipe. On phone and desktop, selecting a day underlines its weekday and shows the category totals, percentages and purchase history for that date. Selecting the day again restores the week. Choosing another week clears the day selection. Zero-spend days can be selected.
+
+Monthly categories labels read “63% of total monthly”. Selecting a week changes the label to “63% of total weekly”. Selecting a day shows “63% of total daily”. Each share uses household spending across all categories for that period. Percentages use up to one decimal place and show “<0.1%” for smaller positive shares.
+
+Opening or closing a category slides its purchase list vertically. The list and chevron ease together over 240 milliseconds. Tapping again during the slide reverses it from its current position. With reduced motion enabled, both change immediately.
+
+Implementation choices: weeks run Monday–Sunday and are clipped to the visible month, so adjacent months never contribute to its total. The chart uses stacked category colors. Selecting a week also filters the purchase list. Tap the selected week again to return to the full month. Month changes clear the week selection. Previous/next buttons and keyboard-operable week buttons provide alternatives to touch gestures. Empty weeks remain selectable. This uses the existing synchronized purchase/category records with no JSON contract or dependency change. TODO: confirm actual iPhone gesture feel on device.
 
 Purchase month motion follow-up, November 8: confirmed request for a smooth horizontal transition inspired by iPhone Screen Time. Implementation choice: a 380ms ease-out slide moves the outgoing and incoming month's total, weekly chart and category breakdown together in the navigation direction, clipped within the card. Briefly guard navigation during the slide; departing content is inert and hidden from assistive technology. Reduced-motion preference skips the animation. Arrow and swipe navigation share the same transition. Actual iPhone motion feel remains device acceptance.
 
@@ -92,6 +112,8 @@ Approval comments/full-view follow-up — November 8, 2026 (confirmed): comments
 
 
 Show cents setting — November 8, 2026: confirmed request to show or hide cent values from Settings. Implementation choice: a Show cents switch in Appearance, enabled by default and remembered on this device (shared with other open tabs on the same origin). Turning it off rounds displayed currency to the nearest whole dollar throughout the app; saved amounts, calculations, and editable amount fields keep exact cents. Missing/unavailable storage defaults to showing cents. No API contract or dependency changes.
+
+Scanned receipt detail — November 27, 2026. A purchase with a linked scanned receipt displays the exact charged amount in its detail dialog, including cents, so it can be checked against the photo. Overview amounts continue to follow the device’s Show cents preference.
 
 
 Confirmed budget editor category deletion — November 8, 2026: remove the per-category X controls. Swipe left on a shared allocation row to reveal Delete, then confirm before archiving the category. Cancel returns to the unchanged budget draft. Existing saved-budget/purchase history remains, and Personal categories stay protected. Keyboard users can focus a row and press Left Arrow; allocation inputs retain normal cursor keys. Reorder handles remain separate.
@@ -190,3 +212,401 @@ Receipt actions refinement — November 9, 2026: scan Cancel is full-width. Unsa
 New-purchase submit button wording is now Save (November 9, 2026).
 
 Camera steadiness status wording is now Hold steady (November 9, 2026).
+
+Budget chat — November 11, 2026. Ask PigPen sits directly below Dashboard, aligned right on desktop and filling the available width on phones. Sending a question or choosing a prompt opens a larger chat with outgoing bubbles on the right and pig replies on the left. The existing thinking pig appears in the header, beside replies, and during generation. Closing returns to Home. Reload returns to the compact panel with a fresh conversation. Removed the OpenAI disclosure sentence at user request. Replies target 2–4 short sentences under 90 words with a concrete next action when appropriate.
+
+Ask PigPen refinement — The pink dashboard card expands into a chat beneath the shared application header and contracts on close. Reduced-motion preferences switch the frame immediately. Dedicated speaking and listening pig portraits identify the assistant. Typing dots indicate a pending reply. The conversation continues when reopened during the same session.
+
+Chat dismissal returns focus to the compact Ask PigPen heading so the question field only opens a keyboard when selected. The chat artwork now uses the household avatar mascot’s original shapes and grass bandana with a speech bubble for the card and a close-up for replies.
+
+Ask PigPen uses the coin-slot pig cropped from the live wordmark image, and the card border shares the wordmark lettering color. Tapping the card opens the session chat. Its question input remains focused through expansion. Bubbles enter with a short stagger and respect reduced motion. The chat shell follows the visible viewport during keyboard changes and confines scrolling to the transcript.
+
+Ask PigPen greeting art — Generated with built-in ImageGen using the live horizontal logo as the reference. Prompt: “Using only the pig illustration in this PigPen logo as character reference, create a new three-quarter front portrait of the same piggy-bank mascot greeting someone, one little front hoof slightly raised. Preserve its plump oval bank body, gold dollar coin in back slot, curly tail, closed crescent eyes, cheeks, stubby feet, small smile, chocolate outlines and soft pink painted shading. Faithful to the simple original printed logo illustration. Turn its face toward the viewer so both eyes are visible. One isolated full-body character, centered, tight square composition for a small chat avatar. Transparent background. No wordmark, no lettering beyond the coin symbol, no props or accessories.” Served as assets/advisor/pig-greeting.webp. The composer reads Message PigPen. With the software keyboard open, the application shell retains its layout height, the composer sits above the occluded area and the transcript scrolls to its newest message.
+
+Ask PigPen face portrait — The dashboard card, chat header and reply bubbles share a transparent head portrait. The logo and three-quarter greeting illustration provide the references. The built-in ImageGen prompt was “Create a fresh FACE ONLY chat portrait of the exact PigPen piggy bank mascot shown in references. First reference is the original brand character; second is its three-quarter greeting pose. Draw a standalone compact head icon, slightly turned toward viewer, ending immediately at the rounded cheeks and chin. Only two soft triangular ears, happy crescent eyes, round blush cheeks, pink oval snout and warm curved smile. Match the reference pink shading and warm dark brown smooth outline, and include a small partial gold coin peeking between the ears, echoing its piggy-bank identity. Face fills square icon with minimal clear margin. Absolutely no torso, shoulders, feet, hooves, tail, speech bubbles, border, backdrop, text or wordmark. Transparent background, clear silhouette, readable at 34px.”
+
+Dashboard composition — Tapping Message PigPen on Home focuses the field and allows a draft on the dashboard. Sending the draft opens chat. Tapping a prompt still opens chat with that question. In expanded chat, the composer floats above the keyboard and the transcript scrolls its newest messages above it. The chat frame and message area keep their resting dimensions.
+
+Chat header and scrolling refinement — The shared app header keeps its fixed positioning through dashboard entry, chat focus, blur and transcript scrolling. In chat the visible space below the headers has two rows: a scrollable transcript and a composer with its natural height. On keyboard resize/pan, the transcript adjusts to the space above the composer. Opening chat and focusing its field align the newest message with the visible bottom. Scrolling up keeps the reading position. Typing on the dashboard continues to open chat only on submission.
+
+Sir Pennysworth is PigPen’s budget mascot. The dashboard card reads “Ask Sir Pennysworth” and the chat field reads “Message Sir Pennysworth”. The open frame leaves a four-pixel gap below the shared header and above the mobile navigation. When the keyboard opens, the navigation stays at its resting position, the title stays at the visible top, and the lower frame edge follows the keyboard. Reduced-motion preferences disable the added resize transition.
+
+Dashboard keyboard behavior — Focusing Message Sir Pennysworth keeps the draft on Home. While the keyboard is visible, the dashboard scrolls within the area below the shared header to place the card’s lower edge at the keyboard. The expanded conversation uses the same visible viewport, with scrolling confined to the transcript. The mobile navigation is hidden while the keyboard covers it.
+
+The shared header retains its usual fixed positioning on the dashboard and in chat. A first tap focuses the message input without scrolling the document. The area below the header animates its lower edge to the keyboard, with a scrollable card summary on short screens. The bottom navigation uses its usual bottom anchor and stays hidden through keyboard dismissal until the visible area returns.
+
+Tapping the Ask Sir Pennysworth frame expands its pink border from the card’s current bounds. The portrait stays at its natural size as the conversation appears. Pulling down on either header or a chat margin runs the usual household refresh and keeps the conversation open. The message list handles its own scrolling.
+
+Chat dismissal recovery — November 11, 2026: closing the expanded conversation ends its input session and releases the dashboard scroll lock and keyboard navigation state. Home remains scrollable and its tabs usable even if Safari's visible height finishes a few pixels below its pre-keyboard value. Ordinary dashboard input blur still tracks the remaining keyboard dismissal frames.
+
+Dashboard composer recovery — November 12, 2026: keyboard dismissal tolerates small viewport-height/pan differences and releases editing layout after a bounded 500ms fallback when Safari omits the final viewport event. Refocusing cancels that fallback. The compact card uses separate grid rows for its scrollable summary and composer; Dashboard's other sections leave the keyboard layout while drafting and return on dismissal. Retry and pending-action notices above Dashboard share the available height through bounded scrollable areas, keeping the field above the keyboard. This refines the earlier keyboard-blur behavior without changing draft retention, submission or expanded chat.
+
+Dashboard prompt paint separation — November 12, 2026: the compact composer now has its own positioned opaque paper layer above the scrolling summary, matching the protection previously available only in expanded chat. Keyboard summary content has paint containment, and the prompt list has 16px bottom spacing. Prompt buttons remain available and continue opening chat; they must not paint or receive touches over any part of the input during keyboard resizing.
+
+Focused-input pull-to-refresh — November 12, 2026: the user clarified that the remaining pink-header issue was an in-app downward refresh gesture, not browser Reload. During keyboard/chat layout, the shared header stays stationary and the refresh indicator now appears entirely below its bottom edge, accounting for phone safe areas and visual viewport pan. This supersedes the prior treatment that revealed the indicator over the header. Refresh remains available while drafting and in expanded chat.
+
+Shared refresh movement correction — November 12, 2026: the user clarified that refreshing after focusing the dashboard input must behave like refresh elsewhere in PigPen. This supersedes the preceding stationary-header/below-header-indicator treatment. In keyboard and expanded-chat layouts, the shared header and page now follow the same pull distance and return animation. The normal indicator is revealed above the moving header, with its ordinary safe-area positioning adjusted for visual viewport pan. Input paint separation and keyboard dismissal recovery remain in place.
+
+Natural dashboard drafting and scroll origin — November 12, 2026: confirmed that focusing Message Sir Pennysworth should retain the dashboard card's resting width, height, content and appearance, with its existing input focus outline. This supersedes the compact-card compression, auto docking margins, hidden dashboard sections and bounded notices described earlier. Keyboard mode now provides a scrollable dashboard area with the normal page spacing. It rebases the existing document scroll before the first paint, then smoothly scrolls only as needed to reveal the unchanged card above the keyboard. Blur restores the previous document scroll. Expanded chat retains its transcript layout. The refresh host keeps the same pink backdrop as normal app refresh, avoiding the white strip above the indicator/header.
+
+Dashboard focus alignment — November 12, 2026: confirmed that tapping the message field should animate from the current vertical position to place the card's top four pixels below the shared header. This refines the previous input-visibility-only destination. Keep the card's normal dimensions and appearance. A 260ms eased scroll uses the rebased current scroll as its start, respects reduced motion and stops on manual touch/wheel scrolling. If a very short keyboard viewport cannot fit the whole natural card, retain input visibility without compressing it. Use positions relative to the dashboard scroll area so refresh transforms do not shift the target.
+
+Focused-card gap refinement — November 12, 2026: user requested the aligned frame sit slightly lower. Implementation choice: increase the dashboard focus gap from 4px to 12px (eight pixels lower), preserving the current scroll animation and card dimensions. This supersedes the earlier four-pixel focus gap; expanded-chat spacing is unchanged.
+
+Focused-card gap — November 12, 2026: user requested another four pixels lower; dashboard focus gap is now 16px instead of 12px. Animation and natural card layout are retained.
+
+Monthly categories — November 22, 2026: Manage categories is scoped to the displayed budget month and lists included categories only. Category swipe/edit actions say Remove; confirmation preserves recorded amounts. Add category searches existing names to reuse identity without an archived list. Budget rows with retained allocations/spending remain visible after removal. New purchase choices follow the transaction date, preserving an existing historical category when editing within its original month. Other is the last option and reveals required Please explain text, saved separately and shown in purchase details. Removed selections after date changes offer explicit Add or selection of another category. Rejected offline purchases offer Add category and retry purchase without losing their original envelope. Purchase history filters include this month's available or recorded categories, not an unrelated archive catalog.
+
+### Long receipt camera — December 14, 2026
+
+Open Scan receipt and hold the shutter with the top and both sides of the paper in view. Move straight down at a steady distance. A miniature of the joined receipt grows as matching sections arrive. Release with the bottom visible to open the usual purchase review. If alignment is lost, move back to the last captured lines. A released or interrupted gesture can continue from that section, and Start over clears the partial scan. Tapping the shutter still takes a single photo.
+
+After the reported one-section stall, the long receipt itself occupies the main view while the shutter is held. The paper extends down the window at a consistent display width. As it reaches the bottom edge, the window scrolls to follow the newest captured lines. A small live camera inset remains in the upper right for aiming. Tap, hold, release, resume and Start over use the same shutter controls as before.
+
+December 15 follow-up. When a new section is much blurrier than the same print in the last view, the camera says “Motion blur. Pause here until the print is sharp.” Keep holding the shutter and pause movement. The preview and count resume when a clear section arrives. Releasing during this warning keeps the scan on the device and offers the usual hold-to-resume gesture.
+
+December 15 completion update. When the joined preview includes the bottom edge, the camera says “Bottom in view. Release to finish.” Lifting a finger then finishes with that preview, even if the phone has already moved past the paper. If the last view cannot be joined and the bottom is uncertain, **Finish scan** uses the sections shown without needing another camera frame. Holding the shutter continues the same scan. **Start over** remains available. The same finish option is available after a canceled gesture or camera interruption. The purchase still requires review before saving.
+
+### Side-by-side receipt scanning — December 15, 2026
+
+Holding the shutter opens a larger live view on the left for aiming. The right pane shows the captured paper at a fixed width and scrolls down as new lines arrive. The camera crops the image to the detected paper edges for the preview, purchase review and saved photo. Tapping the shutter crops a single camera photo as well.
+
+The right pane now takes about three eighths of the available width. Short scans grow downward as sections arrive. Once the paper reaches the available height, the preview scales down proportionally so the header and latest captured line stay visible together. The guidance sits below both panes. The saved photo uses the full stitched image.
+
+During a long scan, the live camera now fills the available height of the left column. The picture keeps its proportions and shows the center of the feed when the column is narrower than the camera. Zoom controls are available for framing before the sweep. During capture and while paused, their space goes to the two previews. The receipt on the right and the saved photo use the full captured paper.
+
+### Stable camera framing — December 15, 2026
+
+The camera opens in split view. The left two thirds show the full camera frame at the selected zoom. The right third starts with a “Scan preview” placeholder, then fits the entire captured receipt as it grows. Holding, pausing and starting over keep both columns and the shutter in place. Zoom stays visible and locks during a sweep. Guidance has a reserved area below both panes, so a change in wording does not move the camera.
+
+### Full-height receipt camera — December 15, 2026
+
+The live picture fills the left column down to the zoom controls, with guidance over the lower edge and no “Live” badge. The preview centers the feed and crops excess edges to preserve its proportions. This display crop leaves receipt detection, saved images and the right-hand scan preview unchanged.
+
+### Manual receipt cropping — December 15, 2026
+
+Choose **Adjust crop** beside **Retake photo** on the purchase review or after a failed scan. The editor fits the original photo on screen and dims the area outside the selection. Drag an edge or corner to resize the rectangle, or drag inside it to move it. Keyboard users can focus a handle and use the arrow keys, holding Shift for larger steps.
+
+**Full photo** selects the entire image. **Reset** returns to the selection shown when the editor opened. **Cancel** keeps the previous review. **Apply & rescan** reads the selection and returns to review. Changes you made to the purchase stay in place. Check the revised suggestions before saving. If a manual shutter press finds no paper outline, the editor opens immediately and Cancel returns to the camera.
+
+### Tap the receipt to crop — December 15, 2026
+
+This replaces the separate **Adjust crop** button and automatic editor opening described above. On an unsaved scan, tap the receipt photo to reveal the four corners. Drag a corner or edge, then choose **Apply & rescan**. **Cancel** returns to the preview without applying changes. On a successful scan, the magnifying glass in the editor opens the zoom viewer for the current receipt. Saved attachments still open directly in the viewer.
+
+Failed scans and interrupted uploads also show a tappable photo. If the camera cannot find the paper edges, the preview stays on the device with a short instruction to tap the photo. The editor stays closed until the user selects the photo.
+
+Sir Pennysworth reply links — December 16, 2026. In Home and monthly analysis chat, a reply with multiple supporting records shows one collapsed “Related links” row. Opening it reveals the original links in order. A single link remains directly accessible. Replies with no links have no footer.
+
+Reply link selection — December 16, 2026. The earlier “Related links” control now contains at most two named purchases, in the order they appear in the reply. The interface matches full names across case and punctuation differences and skips ambiguous names. If there are no such matches, it shows the budget link only when the reply mentions the budget. It omits the link to the currently open analysis. The API still supplies the original candidates.
+
+### Receipt camera framing — December 18, 2026
+
+The left pane now sets the boundaries of the photo. This supersedes the display-only crop from December 15. A tap, automatic capture and each section of a long scan use the area shown at the current zoom. PigPen can still trim the background and straighten the paper within those boundaries. When no paper outline is found, the local preview shows the same area. Tapping a single photo opens the crop editor, where you can deliberately widen the selection to recover an edge from the original camera frame.
+
+### Receipt feedback and activity icons — December 19, 2026
+
+Confirmed: use the receipt-reading pig, the receipt crop and notification icons, and the camera feedback from the mobile preview. Add distinct mascot motion for work in progress.
+
+Implementation: the camera brightens its corner marks when a single photo or a new long-receipt section is captured. A single photo briefly shows a still with “Photo captured.” The upload starts during that feedback, and the camera stream stops as soon as the photo is captured. The long-receipt count stays in its existing space as sections arrive. Reduced motion uses steady corners and the same status text.
+
+The status now distinguishes “Sending photo…” from “Waiting to read receipt…” and “Reading receipt…”. The pig moves the photo toward the phone during sending, reads down the printed lines during OCR, and files the receipt during “Saving purchase…”. The same artwork accompanies preparing and applying a crop. Queued scans show a still illustration, and a failed status check pauses the motion. Motion follows the system preference and leaves the text visible.
+
+The crop mark appears on the existing tappable thumbnail. The notification inbox shows a glyph for purchases, approval requests, comments and monthly analyses, with the existing unread label and record links.
+
+## Saved purchase scrolling — December 18, 2026
+
+A saved purchase scrolls independently of the page behind it. The centered dialog keeps its title and Close button visible while scrolling through line items, actions and attachments. The page stays in place during a swipe or wheel movement beside the dialog or past either end of its contents. Closing a purchase opened from the list leaves the reader at that row. Closing one opened through a detail link still clears the link. The receipt photo viewer keeps its own zoom and dismissal gestures.
+
+### Saved purchase layout — December 22, 2026
+
+The purchase name and total share a summary row. Merchant, date, category and purchaser appear below it. The header uses labeled icon controls for Edit, Delete and Close. The description is one block that preserves saved line breaks.
+
+The attachment picker accepts multiple JPEG, PNG or WebP files per selection using the existing per-file upload limit. One attachment is centered. Multiple attachments appear two across, with each preview opening the fullscreen viewer. Removal and receipt photo retention remain available on their cards.
+
+## Adding a category — December 18, 2026
+
+In **Budget → Manage categories**, the add form now shows the available choices together. **Shared category** gets its own monthly budget and can allow subcategories. **Shared subcategory** uses a shared parent’s budget. **Personal subcategory** shows the active profile’s Personal budget by name. The old generic Subcategory option also listed the Personal parent, which gave two paths to the same destination.
+
+The form names the only eligible shared parent automatically or asks the user to choose when several are available. It omits unavailable choices for the selected month. Adding directly from a parent shows its name, and the budget editor still adds only top-level shared categories. Suggestions for existing subcategories identify their parent. These are presentation changes. The monthly membership, ownership and allocation rules are unchanged.
+
+### Tap the dashboard portrait
+
+Tap Sir Pennysworth’s portrait beside **Ask Sir Pennysworth** to see a brief wiggle and hear one of eleven greetings in his saved baritone, including “Welcome to PigPen” and “Sir Pennysworth, at your service.” Each greeting plays once per shuffled round. A new round starts with a different greeting from both the first and the last of the previous round. Tapping replaces any greeting still playing. Reduced motion keeps the portrait still while the greeting plays. The heading still opens chat.
+
+The frontend bundles the recorded greetings for offline playback after the app shell is cached. Playing a greeting requires only the tap and creates no conversation entry. The greetings use the same Baritone voice and soft English Rs as live chat. If the saved narrator or pronunciation changes, record the greetings again with the updated settings.
+
+## Sir Pennysworth dashboard moments — December 19, 2026
+
+Confirmed request: implement all 16 approved animations and their proposed messages and triggers, with variation. The rectangular card appears on Home above Ask Sir Pennysworth, below the monthly review when present. Opening chat hides the card. The following timing, precedence and wording choices are implementation defaults.
+
+| Scene | Confirmed change | Example |
+| --- | --- | --- |
+| Portrait on a bill | First positive income for the month | And we’re off! |
+| Bill rain | Another entry below the target or without a target | $1,250 just in |
+| Alternating cash dance | Second earner starts recording income | Team effort! |
+| Cash bath | Income reaches or passes positive expected income | You hit $4,200! |
+| Hooffuls of cash | New income after the target was met | $150 extra! |
+| Coin slot dance | Savings allocation added or raised | Room to save |
+| Mountain dive | An increase beats an earlier positive savings plan high | A new high! |
+| Thinking at the chart | A purchase reaches 75% before midmonth | Already at 75% |
+| Empty satchel | A funded category crosses into the last positive 10% | $36 left |
+| Giant coin | A purchase takes the household or a funded category over budget | $42 over budget |
+| Bill surfing | A correction, deletion or plan change restores a nonnegative balance | Back on track! |
+| Paper airplane | A request is confirmed for its sender | Off it goes! |
+| Coin flip | All required reviewers approve the current revision, shown to its requester | It’s a yes! |
+| Bounce and dizzy spin | A purchase linked to an approved request is recorded | It’s yours! |
+| Cash register | A monthly bill is paid by creating or linking a purchase | Internet paid |
+| Dancing in gold | First Home visit after a month with positive spending under its expense plan | $186 under budget |
+
+Use the household calendar and the current dashboard month. Savings allocations represent plans. Month-end spending excludes savings allocations from the comparison. Subcategories roll up to their parent once. Income target takes priority over a second earner. Routine entries rotate rain and cash dance artwork. The giant coin lands once and holds. Other scenes loop while on screen. Reduced motion uses a representative still.
+
+Show one card at a time. Household overspending takes priority over a category crossing, then low funds, pace, recovery and celebrations. A coincident payment celebration does not queue behind an alert. Cards expire after 24 hours or at the end of the current month, and retire if their condition no longer applies. A user may dismiss the card. Dismissals and frequency limits are per household and profile on each device. New crossings can appear after a recovery. Low and pace reminders each have one appearance per category per month. Monthly milestones do not repeat after an edit or reload.
+
+The first synced snapshot establishes a baseline. Subsequent confirmed snapshots, including reconnects, drive the local rules. A batch can produce a single card for its net effect. No historical activity is replayed on a new installation. The previous-month comparison runs separately on Home. Wording is selected locally using confirmed records. No additional notifications, model requests or server operations are sent.
+
+### Persistent cards and variation — December 19, 2026
+
+The user requested a persistent card with no X and more varied triggers and messages. This update supersedes the dismissal, expiry and rotation defaults above. Home keeps the card across reloads and offline visits until a newer eligible event replaces it, its facts no longer apply, or the household month changes. Chat and historical months still hide it. Priority selects one event when several arrive together. A later event can replace even an over-budget alert. A balance change can update the existing card without changing its wording choice.
+
+The implementation has 24 event types, each with three headline and detail pairs. Twenty events alternate between two appropriate animations. Early spending pace, overspending, sending an approval request and recording a bill payment keep the chart, giant coin, paper plane and register respectively. That gives 72 message templates and 132 message and animation combinations across the 16 scenes. Changing an amount, name, date or category does not increase those counts. Each event has its own rotation per device, household and profile. Rotations continue across months. Reopening the same card leaves its position unchanged. The client selects wording locally from confirmed records.
+
+The following additional triggers and thresholds are implementation defaults.
+
+| Event | When it appears | Animation choices |
+| --- | --- | --- |
+| Halfway to expected income | A subsequent entry reaches 50% but stays below target. The second earner takes precedence. | Surfing, portrait bill |
+| Savings contribution | A new positive contribution is recorded | Coin slot, pile bounce |
+| Savings goal reached | Contributions less withdrawals reach a positive monthly savings allocation. Opening savings are excluded. | Gold dance, cash bath |
+| Halfway through a category | A purchase crosses 50% and stays below 75% | Chart, coin flip |
+| Budget fully used | A purchase takes a funded category or household from positive to exactly zero | Satchel, chart |
+| Room restored | A correction or budget edit restores more than 10% of a category from the last 0–10% | Surfing, coin flip |
+| All monthly bills paid | The last of two or more bills due this month is linked to a recorded payment | Alternating cash dance, surfing |
+| Wish saved | An active wish is added, shown only to its owner | Paper airplane, coin flip |
+
+The halfway milestones, monthly savings goal and completed bill list appear once per month, with category milestones tracked separately. Contributions and wishes are per record. A new crossing to zero or back above 10% can trigger again.
+
+## Opening chase — December 19, 2026
+
+The approved chase replaces the thinking pig on the opening screen. A gold coin as tall as Sir Pennysworth rolls in from the left. He enters 0.75 seconds later on his back hooves, reaching for it with both front hooves. Each step kicks up a dust cloud, with a slight bounce in his belly just after each landing. The four steps per second follow eighth notes at 120 BPM. Both characters leave to the right, followed by a one-second pause.
+
+The opening screen originally stayed visible for at least 1.5 seconds. The revised minimum is **2.5 seconds**, including when saved data is available. PigPen loads in parallel. Longer starts repeat the 4.75-second loop until the app is ready. Reduced motion shows the mid-stride illustration. The chase runs once per page launch, with the existing compact feedback for in-app work and the wheel for pull-to-refresh.
+
+December 21, 2026 follow-up. The gap between Sir Pennysworth’s outstretched hooves and the rolling coin is now five times wider, from 43.5 to 217.5 units on the 680-unit canvas. At the same speed, he enters about 1.37 seconds after the coin and the loop repeats every 5.37 seconds. The one-second pause and 2.5-second minimum launch time are unchanged.
+
+December 22, 2026 follow-up. Reduced the gap by 20% to 174 drawing units, four times the original spacing. Sir Pennysworth enters about 1.21 seconds after the coin and the loop repeats every 5.21 seconds.
+
+The opening screen uses one uninterrupted blush background from edge to edge. The lighter panel, border and surrounding white area are gone. The installed app uses the same light blush for its launch background. The animation follows the device’s saved PigPen appearance and uses dark blush in dark mode.
+
+The full horizontal PigPen logo sits above the chase. The logo contains illustrated lettering, so the “Loading…” label below the chase uses custom vector letters that follow its rounded serifs, weight and double-storey g. Both use PigPen’s rose color in light mode and its lighter rose in dark mode. The screen reader status remains plain text. Short landscape screens scale the group to keep all three elements visible.
+
+### Pull-to-refresh with an app update — December 19, 2026
+
+Pulling to refresh starts with the existing sync wheel. When synchronization succeeds and PigPen finds a new app version that can safely be applied, the full opening screen covers the current page during installation and activation. This also applies when the new version has already downloaded. An ordinary data refresh keeps the sync wheel.
+
+The chase continues from its previous position after the update reload. Both sides of the reload share the 2.5-second minimum. PigPen carries the elapsed time through one reload in the current tab. A failed or timed-out install returns to the current page. Existing safeguards still defer updates during edits, pending actions, dialogs and active submissions.
+
+### One loading screen per opening — December 19, 2026
+
+Opening PigPen and installing an automatic update during that opening share a single loading screen. If the download outlasts the 2.5-second minimum, the original chase stays on screen until the update is ready. If the update check finishes after the dashboard has appeared, the loading screen stays dismissed. The updated page skips the chase for that reload only. The next independent opening plays it normally. When session storage is unavailable, the current browser history entry now carries the timing through the reload.
+
+## Coin sparks — December 19, 2026
+
+The user selected the [Coin sparks preview](../design/success-overlays/index.html) for the live app. Four spinning coins and seven gold sparkles fan out over a small part of the interface for 1.36 seconds. The overlay is decorative and lets taps through. Reduced motion skips it.
+
+The implementation plays once on the initiating device when the server confirms a new purchase, a new approval request or a positive approval vote. Purchase entry includes manual, receipt and linked purchases. The effect starts near the approval button or the new record’s visible amount. If the purchase row is out of view, the matching month’s displayed total provides a second anchor. When the dialog closes and neither amount is visible, the burst uses the submit button’s former position. Failed attempts, edits, offline queuing and background synchronization do not launch it.
+
+### Recovering a previously dismissed card — December 19, 2026
+
+The old X cleared the active card on the device but kept the Home visit and event history. When a profile opens the current month on Home, PigPen checks that older history once. If the slot is empty, it reconstructs the last saved event using confirmed records and checks that the message still applies to that profile. If the old history has no event keys, it checks the previous month's wrap-up, which originally had no saved key. Recovery preserves any newer card and leaves financial records untouched. The old format did not distinguish a manual dismissal from expiry or record the winning card when several events arrived together.
+
+### Existing overages on Home — December 19, 2026
+
+If the current month's card is empty or its message has gone stale, Home checks the confirmed budget even if an earlier recovery already ran. A negative household balance on a funded budget takes priority. Otherwise Home shows the largest overage among funded expense and personal categories. Savings categories and unfunded categories are excluded from the category check. This fills a gap when the original purchase predates the device's history or the user previously dismissed the card. No new purchase is required.
+
+A valid newer card keeps its place. The balance check does not record a transaction, consume a message rotation, or change which transaction events have been seen. The giant coin lands once and stays down on reload. A corrected balance clears the alert or replaces it with the corresponding recovery event.
+
+## More Sir Pennysworth animations — December 19, 2026
+
+The selected concepts are 1, 2, 4, 5, 6, 8, 10, 11, 13, 18, 19 and all five bonus scenes. See the [interactive gallery](../output/encore/Sir-Pennysworth.html) and [video](../output/encore/Sir-Pennysworth.mp4). The gallery uses sample data. The dashboard uses confirmed records. Each new scene loops and has a still for reduced motion. The original giant coin still falls once and holds.
+
+The following timing, thresholds and assignments are implementation defaults. These cards share the existing one-card display and per-profile rotation. New events can displace the previous card. When changes arrive together, a household overage remains the highest priority.
+
+| Animation | Trigger or rotation |
+| --- | --- |
+| Moths in the wallet | A funded category or household reaches exactly zero. Alternates with the empty satchel. |
+| Runaway shopping cart | A new ordinary purchase brings the count to three or more non-bill purchases recorded within one hour in the same budget month. |
+| Bottomless receipt | A new ordinary purchase is at least $250. |
+| Financial vacuum | A new purchase consumes at least half of the remaining funds in a partially used category. More than 10% of its allocation remains. |
+| Leaking piggy bank | Alternates with the chart on the existing early 75% pace alert. |
+| Coin wrecking ball | A spending increase crosses the category limit and puts spending at least 25% above plan. |
+| Coin fountain | A contribution takes net savings above the monthly target. |
+| Treasure chest | Rotates in for a record savings plan or reaching a savings goal. |
+| Money making machine | Alternates with the cash dance on additional income after reaching the target. |
+| Bill shredder | Alternates with the register when a monthly bill is paid. |
+| Money juggling act | Adding a recurring bill leaves at least two unpaid bills due today or later this month. |
+| Money magnet | Alternates with bill rain on routine income. |
+| Golden pancake | A category crosses its limit while at least one other funded expense or personal category is also over. |
+| Dollar bill parachute | Alternates with surfing on recoveries from negative or low balances. |
+| Coin treadmill | A purchase brings spending into the range of 90–100% of positive recorded income. |
+| Cash cannon | A repeat earner logs at least a third of the expected income. Reaching the income target still takes precedence. |
+
+An ordinary purchase here excludes recurring bills and purchases linked to approval requests. The cart counts entries by their creation times, so it describes purchases *logged* within an hour. Savings and spending are evaluated separately. No income source is guessed from a description. Each of the 33 event types has three complete messages, giving 99 message templates across 32 scenes.
+
+## Sir Pennysworth carousel on Home — December 19, 2026
+
+Home now shows up to five different applicable Sir Pennysworth animations in the existing card. Swipe left or right, tap a dot or chevron, or use the left and right arrow keys while a control has focus. The ends wrap around. One update uses the original card without controls. With no applicable updates the card stays hidden. Chat and historical months still hide it. Only the visible animation runs. Reduced motion keeps the still artwork.
+
+The following selection rules are implementation defaults. New confirmed updates lead in the existing priority order within each sync. The carousel retains other valid updates and can fill vacancies from confirmed records on an existing installation. It checks the current household month and profile, skips duplicate animation and event types, and never infers a budget correction from a single snapshot. Pending purchases remain excluded.
+
+Selecting a card saves its event key for that household and profile on this device. It stays selected across navigation, sync, reopening and offline use while it still applies, even if the order changes. When the selection expires, Home shows the first remaining update. Changing months starts a new set while preserving the existing artwork and message rotations. The carousel stores no amounts, titles or descriptions and makes no additional server requests.
+
+## Sir Pennysworth motion and anatomy — December 19, 2026
+
+The current set has 29 animations. See the [four revised scenes in motion](../output/polish/Four-reworked-scenes.mp4), the [interactive gallery](../output/polish/Sir-Pennysworth.html) and [mobile cards](../output/polish/mobile-cards.png). The gallery and screenshots use sample amounts. The live carousel continues to use confirmed household records.
+
+The leaking bank, golden pancake and cash cannon have been retired. As an implementation default the early spending warning uses the thinking chart, multiple overages use the wrecking coin, and large income entries alternate between the magnet and bill rain. A previously saved card whose artwork was retired uses the first current choice for its event. This preserves the 33 event types and 99 message templates. Existing carousel rules still remove duplicates.
+
+- The financial vacuum draws in the coins, then compresses Sir Pennysworth until he disappears inside the nozzle. A hiccup sends him and the coins back out to restart the loop.
+- Money arrives from the right and stays attached to the magnet when he walks off with it.
+- He looks apprehensive while feeding the shredder and winces as the strips come out.
+- He lifts the chest lid, gets gold coins for eyes and shuts the chest with his hoof still on the edge.
+
+Curves now carry motion through intermediate poses with matching velocities. The head, snout and mouth share a turning pose, and the forelegs bend around the cheeks. The original giant coin still lands once and holds. The other 28 scenes loop. The app honors reduced motion and only animates a visible card.
+
+## Money magnet and treasure chest — December 19, 2026
+
+The magnet attracts only gold coins. All 15 arrive from the right and stay attached as Sir Pennysworth carries them away. The treasure chest has a hinged lid that reveals the gold sitting inside. The pile stays in the base while the lid opens and closes. Sir Pennysworth keeps his hoof on the brass corner and gets gold coins for eyes during the reveal.
+
+Watch [both revised animations](../output/coin-lid/Magnet-and-treasure.mp4) or open the [updated interactive gallery](../output/coin-lid/Sir-Pennysworth.html). Both use sample data. The Home carousel, financial triggers and messages are unchanged.
+
+### Side chevrons on Home — December 19, 2026
+
+The carousel now has a previous chevron centered on the left edge and a next chevron centered on the right edge. The bottom row and dots are gone. The text and illustration sit between the controls. The position remains available to screen readers. Swipes, keyboard navigation, the five-animation limit and saved selection are unchanged. A single update has no chevrons.
+
+### Subtle bottom chevrons on Home — December 19, 2026
+
+The two Home carousel chevrons sit together at the bottom center of the card. There are no dots. The 16-pixel icons use a muted version of the text color and darken in light mode or brighten in dark mode on hover, keyboard focus or press. Each has a 44 × 44 pixel tap area. A single update still hides the controls.
+
+### Three-card carousel and replay — December 19, 2026
+
+Home shows at most three distinct Sir Pennysworth animations at a time. The last selection keeps a place while it applies, including when it was fourth or fifth in the previous version. A swipe, chevron or arrow key starts the destination animation from the beginning. The giant coin replays on return even after landing. A plain reload still restores its landed pose, and reduced motion still shows a static frame.
+
+Each time a card opens it gets a random background from the existing sage, rose, gold, aqua, lavender and clay palette. The last two colors are excluded so three consecutive views use different colors. A short drag or sync that leaves the same card open keeps its color. The subtle bottom chevrons and absence of dots are unchanged.
+
+### Persistent card colors — December 19, 2026
+
+Each Sir Pennysworth card gets a random background once, when it joins the carousel. PigPen saves that palette choice with the card's event key for the household and profile on this device. The color stays with the card through swipes, animation replays, updated amounts, reordering, profile switches and offline reopening. Existing cards without a saved color get one on upgrade. A replacement draws a new color from the six-color palette, avoiding the three previous colors. Removed cards leave no saved color behind. Dark mode uses the matching dark shade.
+
+### Sir Pennysworth’s steps and reaches — December 20, 2026
+
+The 29 Home animations use the opening chase as a reference for arm swings, foot placement and weight shifts. The opening chase itself is unchanged. Watch [eight scenes before and after](../output/limb-motion/Before-and-after.mp4) or [open the gallery](../output/limb-motion/Sir-Pennysworth.html). The gallery uses sample records. Expand any scene to scrub through the poses or play it at half or quarter speed.
+
+The shoulders roll with a reach and the elbows bend away from the cheeks. The register scene now uses the hoof nearest the keys and drawer. The cart handle sits lower so the hoof can stay on it through the skid. In the coin slot dance and dizzy bounce, the same four limbs follow the whole turn from profile to front and back. A lifted leg swings around the belly. The magnet walk and treadmill run have separate stance and recovery phases. The swimming strokes follow the bend of each arm as it disappears under the bills.
+
+Scene lengths, card selection, event triggers and replay behavior are unchanged. Reduced motion still displays a single pose. The giant coin lands once and holds.
+
+### Sir Pennysworth’s shoulders and reach — December 20, 2026
+
+The Home illustrations now draw the shoulders and belly with a shared outline. His shoulders stay anchored to his chest as his elbows bend. When he touches his chin or folds the paper airplane, only the forearm passes in front of his scarf and cheek. The swimmer’s shoulders follow his chest through each turn.
+
+In this version, the wrist follows a prop exactly for the first 42 drawing units of reach. The last three units ease into extension. The full arm curve, including the elbow bend, stays within 47 units. These are drawing defaults for this character. He shifts his weight to turn the crank, lifts the chest by a brass handle near the hinge and takes shorter strides on the treadmill. The cart handle, magnet, parachute cords, tosses and dance arcs all fit his reach. The opening chase, scene durations, triggers and carousel behavior are unchanged.
+
+Watch the [side-by-side comparison of eight scenes](../output/arm-fit/Before-and-after.mp4) or [scrub through all 29 animations](../output/arm-fit/Sir-Pennysworth.html) using sample records.
+
+### Sir Pennysworth’s front view — December 20, 2026
+
+Sir Pennysworth now has a fuller, rounder torso in all 26 Home animations that show him from the front. In the standing pose beside the coin stacks, the visible height from his chin to the bottom of his belly increases from about 24 to 50 drawing units. His face stays the same size. The scarf sits higher, leaving room for a lighter pink belly and a small navel. His pocket covers the navel when he takes out the paper airplane.
+
+The front pose blends into his existing profile as he turns. His arms still bend from fixed shoulders, and the poses that touch his chin, hold a bill or grip a prop follow the new proportions. The swimmer and the portrait on the bill have their own drawings. The three profile-only Home scenes and the opening chase are unchanged. Scene durations, event triggers and reduced-motion behavior are unchanged.
+
+With Tailscale connected, [compare the pose beside the coin stacks](https://pigpen.example.com:8445/pennysworth/belly/preview.png), [watch eight scenes side by side](https://pigpen.example.com:8445/pennysworth/belly/watch.html) or [inspect all 29 animations](https://pigpen.example.com:8445/pennysworth/belly/gallery.html). The gallery uses sample records.
+
+### Home, Budget and Requests — December 24, 2026
+
+The requested direction is a quieter app. Keep the animated update and Ask Sir Pennysworth on Home, the interactive budget wheel and the existing Purchases page. Remove the repeated budget and purchase summaries on Home and the standing explanation of how new months work. Combining approvals and wish lists was suggested as a way to simplify navigation.
+
+This release uses the following layout choices. They can be adjusted independently of the household rules.
+
+- **Home** centers the update and Sir Pennysworth in one column. Spending highlights start folded when an update is visible and open when there is no update. A current monthly analysis or preview gets a compact link while it is available. Past analyses remain accessible from the advisor. Pending changes use one shared sync notice.
+- **Budget** groups month selection, the wheel and Budgeted, Spent and Remaining. Previous and next month buttons flank the month picker. The category table follows with Manage categories next to its heading. Income entries and monthly bills expand separately, with the savings balance visible between them. The month inheritance, savings calculation and over-allocation warning still apply.
+- **Purchases** keeps its existing layout and purchase history. The four main destinations use the same labels and order on phones and desktops.
+- **Requests** opens to Approvals by default. Switch to Wish lists to browse or add a wish. Filters stay in place while switching views. Submitting a wish for approval opens the list of open requests. The two views retain their own permissions, actions and histories. Existing links to `/approvals` and `/wish-lists` still open the appropriate view and preserve links to individual records.
+
+### Home summary and Budget edit button — December 24, 2026
+
+The requested follow-up restores the earlier Ask Sir Pennysworth frame, allows it slightly more room and adds one high-level overview beneath it. Keep the new Requests page and the Budget overview. Use a pencil icon for the ordinary Budget edit action.
+
+The advisor again shows up to two spending highlights immediately, with the rose outline, the reallocation question, Review past analyses and the message field. The centered column stays wider on desktop. Larger insight text and 44-pixel prompt targets use the additional room. Opening chat temporarily hides the overview.
+
+The four links in the overview are a layout choice. Budget left and Purchases use the month shown on the advisor. An overrun is labeled Over budget and shows its magnitude. The budget figure includes net savings and follows the same offline draft and conflict rules as Budget. Purchases use confirmed spending. Open requests and active wishes count the whole household across months and open their matching Requests views. There are no category or transaction lists on Home.
+
+The pencil keeps the original Edit name for assistive technology and has an Edit budget tooltip. A conflicting saved budget retains the explicit Review saved budget action. This change affects the entry point only.
+
+### Wheel and Lock & split — December 24, 2026
+
+The Budget pencil opens a larger editor. **Wheel** and **Lock & split** use one draft. Switching tabs preserves the selection, all amounts, locks and undo history. Save budget commits the month. The overview shows the unassigned Buffer or the remaining budget, and selecting a segment still shows category details.
+
+- Drag a white divider between two unlocked slices to move money. Arrow keys move about one percent of income. Shift with an arrow moves one cent. Selecting a category also provides plus and minus controls, including for categories with no slice yet.
+- In **Lock & split**, changing one slider redistributes the difference proportionately across the other unlocked rows. When all of those start at zero, they share the difference evenly. The editor assigns rounding cents in a stable order.
+- A solid rose **Locked** button shows a closed padlock. An outlined **Unlocked** button shows an open one. Each button announces its category and state. Locked rows have no slider, and a divider touching a locked category is unavailable. Removed allocations remain fixed. The editor can also lock the Buffer.
+- The Buffer accounts for income left after allocations. It never creates a transaction. **Exact amounts & category order** keeps the existing dollars, percentages and ordering controls available.
+- For an earlier plan above income, choose **Rebalance budget**, lock amounts that must stay fixed, choose **Rebalance** and review the result. If the fixed amounts alone exceed income, unlock a category or correct income first. A rebalance changes only the draft and can be undone. The regular and close-confirmation Save buttons both require a valid plan.
+
+The [budget contract](backend-api.md#shared-budget-editor--december-24-2026) describes saved lock states and the income ceiling.
+
+### Lock & split with group selection — December 24, 2026
+
+This change replaces the earlier two-tab editor. The pencil opens **Lock & split** directly. The overview wheel still shows category details. Small allocations and zero amounts can be edited from the list without finding a narrow slice.
+
+- Hold an unlocked category for about half a second, then tap other category names. **Select** and the category buttons provide the same controls for keyboard users. Scrolling cancels the hold. A checkmark, outline and selected count show the group. **Done** clears it.
+- Drag any selected slider to move all selected amounts by the same number of cents. **Add to each** accepts a specific increase and shows the combined cost before applying it. For example, adding $5 to three rows moves $15 from the other unlocked rows. The group stops at the smallest selected amount when decreasing and at the available funds when increasing.
+- Tap an underlined dollar amount, enter its exact value and choose **Set & lock**. This works on previously locked amounts and on Buffer. Removed amounts remain read-only. The dialog rejects amounts that cannot fit alongside other locks and never silently substitutes a smaller number.
+- **Undo** reverses one group adjustment or the exact amount and its lock together. **Save budget** saves the monthly plan and lock states. Selection itself is temporary.
+
+### Sir Pennysworth on Home and in the logo — December 24, 2026
+
+The requested changes keep the current piggy bank, match its pink coloring to Sir Pennysworth, add his green handkerchief and bring the large meadow illustration from the Storybook mockup to the app.
+
+The header and startup wordmarks use the existing pig silhouette, gold coin and lettering. The bank gets rose shading and a knotted green scarf. Its source is `frontend/src/assets/pigpen-bank.svg`. Run `backend/.venv/bin/python tools/build_pwa_icons.py` to regenerate the transparent bank, stacked profile and install icons, and favicon. The original horizontal artwork remains the source for the lettering. In dark mode the brightness adjustment for the receipt and notification icons stays on those two images so it cannot bleach the brand colors.
+
+For this layout, the linked overview moves above the animated updates. Sir Pennysworth holds a coin in the meadow alongside the selected month, budget balance and confirmed purchases. The picture is a still from the design study. The existing event animations continue in their own card. Requests and wishes remain linked below the grass. Expanding chat hides the overview as before. The mobile prompts share a row where they fit and stack on the narrowest phones. As the keyboard opens the scroll movement accounts for the changing space below the composer. The summary uses the same totals, including over-budget and pending-plan behavior, as the earlier overview.
+
+### Fixed income percentages — December 24, 2026
+
+In **Lock & split**, every editable row has two underlined controls, the dollar amount followed by its percentage of expected income. A locked row says **Fixed $** or **Fixed %** under its name.
+
+Tap the percentage to enter a share between 0 and 100 with up to two decimal places. The dialog previews the corresponding dollars. Choose **Set & lock** to apply it to the draft. The other unlocked categories adjust to fit. A fixed share follows expected income changes, while a dollar lock keeps its amount. Tap the other control to switch the lock type, or tap the closed padlock to release it. **Undo** restores both the prior value and lock type. **Save budget** shares the changes.
+
+The percentage control is unavailable without positive income. A draft can carry an existing percentage through an income change, even if the current dollar amount rounds to zero. The income ceiling still applies. If existing allocations need adjustment after changing income, use **Rebalance** and review the result. New months inherit the applicable locks.
+
+### Compact budget rows — December 24, 2026
+
+In **Lock & split**, a closed padlock on a solid rose button means locked. An open padlock on an outlined button means unlocked. The icon replaces the visible button text. Each button keeps a 44 × 44 pixel tap target and announces the category and lock state to screen readers.
+
+The [phone layout](../output/budget-compact/live-393.png) gives the category name the space freed by the narrower button. Names, dollar amounts and percentages each stay on one line. If the whole row cannot fit on a phone, the three controls move together below the name. Exceptionally long names end in an ellipsis, with the full name available to assistive technology and in the value editor.
+
+### Restored Home and wraparound handkerchief — December 24, 2026
+
+This revision supersedes the meadow layout above. Home returns to the earlier order and spacing. When available, the animated budget update and monthly review come first. Ask Sir Pennysworth follows, with the four linked household totals underneath. Opening chat still hides those totals. The meadow and its separate portrait have been removed from the app.
+
+The original piggy bank keeps the updated pink palette, coin and lettering. A slimmer green band comes out behind the ear, runs into a knot on the side of the neck and continues under the chin. The same artwork supplies the header, startup wordmark, profile chooser, install icons and favicon. The dark-mode correction remains in place.
+
+### Softer piggy bank — December 24, 2026
+
+The logo pig now uses slightly softer pinks. The saturation multiplier in the bank's SVG filter is 0.84. The gold coin and green handkerchief are drawn separately and keep their colors. The wordmark, in-app animations and restored Home layout stay the same.
+
+### Soft fold ears — December 24, 2026
+
+The logo and app icon use the Soft fold ears. Draw the far ear behind the forehead and the near ear last, over the entire end of the handkerchief. Its curved outline stays continuous where the green band disappears behind it. The softer pink, gold coin, wraparound scarf, lettering and animated character stay the same.
+
+See the [ear detail](../output/soft-fold/detail.png), [live wordmark](../output/soft-fold/live-logo.png) and [Apple touch icon](../output/soft-fold/live-icon-180.png).
+
+### Requests tab order — December 25, 2026
+
+Wish lists appears first, followed by Approvals. Requests still opens to Approvals by default. Each view keeps its existing content, actions and filters.
+
+### Requests landing view
+
+Opening Requests now starts on Wish lists. Approvals remains available in the second tab. Links to open requests and approval notifications still open Approvals, and submitting a wish for approval opens the open requests list.
+
+Requests ordering — Newly added wishes appear at the top of the shared list. A newly recorded approval moves its request toward the top of the Approvals list. Existing filters and wish drag controls remain available.
