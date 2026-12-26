@@ -56,7 +56,7 @@ def test_profile_edit_does_not_readd_removed_subcategories(client,users):
 
 def test_shared_budget_alerts_are_deduplicated_and_targeted(client,users):
     actor=users[0]['id'];cats=client.get('/api/v1/categories').json()['items'];food=next(x for x in cats if x['name']=='Food');gas=next(x for x in cats if x['name']=='Gas')
-    submit(client,'budget.set',dict(month='2026-11',allocations=[dict(category_id=food['id'],amount_minor=100),dict(category_id=gas['id'],amount_minor=10000)]),actor)
+    submit(client,'budget.set',dict(month='2026-11',expected_income_minor=10100,allocations=[dict(category_id=food['id'],amount_minor=100),dict(category_id=gas['id'],amount_minor=10000)]),actor)
     for amount in [100,1,1]:
         submit(client,'purchase.create',dict(item='Food',amount_minor=amount,category_id=food['id'],transaction_date='2026-11-06'),actor)
     notes=[n for n in client.get('/api/v1/notifications?limit=100').json()['items'] if n['kind'].startswith('budget.')]

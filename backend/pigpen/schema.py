@@ -75,6 +75,8 @@ allocations = Table('allocations', metadata, *record_columns(),
 category_months = Table('category_months', metadata, *record_columns(),
     Column('month', String, nullable=False, unique=True),
     Column('category_ids', JSON, nullable=False),
+    Column('budget_locks', JSON, nullable=False, server_default='[]'),
+    Column('percentage_locks', JSON, nullable=False, server_default='[]'),
     Column('inherited_allocations', JSON, nullable=False),
     Column('inherited_income_minor', Integer, nullable=False))
 RESOURCES['category-months'] = category_months
@@ -153,6 +155,7 @@ RESOURCES.update({'attachments':attachments})
 # Internal scan jobs do not enter household sync until purchase confirmation.
 receipt_scans = Table('receipt_scans', metadata, *record_columns(),
     Column('actor_id',String,ForeignKey('users.id'),nullable=False),Column('payload_hash',String,nullable=False),
+    Column('source_key',String),
     Column('status',String,nullable=False),Column('storage_key',String,nullable=False),Column('checksum',String,nullable=False),
     Column('filename',String,nullable=False),Column('media_type',String,nullable=False),Column('byte_size',Integer,nullable=False),
     Column('suggestions',JSON),Column('error',String),Column('attempts',Integer,nullable=False),
@@ -164,3 +167,13 @@ for name in ('receipt_scan_id','expires_at','expired_at'):
 attachments.append_column(Column('keep_indefinitely',Boolean,nullable=False,server_default='0'))
 
 Index('receipt_queue',receipt_scans.c.status,receipt_scans.c.created_at)
+
+# Keep deployed review tables in the shared schema across branch changes.
+monthly_review_schedule = Table('monthly_review_schedule', metadata,
+                 Column('household_id', String, ForeignKey('households.id'), primary_key=True), Column('first_month', String, nullable=False))
+monthly_reviews = Table('monthly_reviews', metadata,
+                Column('id', String, primary_key=True), Column('household_id', String, ForeignKey('households.id'), nullable=False),
+                Column('month', String, nullable=False), Column('status', String, nullable=False), Column('created_at', String),
+                Column('snapshot', JSON), Column('report', JSON), Column('source_hash', String),
+                Column('attempts', Integer, nullable=False), Column('next_attempt', String, nullable=False),
+                Column('lease_until', String), Column('lease_token', String), UniqueConstraint('household_id', 'month'))

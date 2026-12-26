@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Query, Form, File, UploadFile
+from fastapi import APIRouter, Depends, Header, Query, Form, File, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from uuid import UUID, uuid5, NAMESPACE_URL
 from sqlalchemy import select
@@ -18,7 +18,7 @@ class PushBatch(Model):
     operations: list[Operation] = Field(min_length=1, max_length=100)
 
 
-def router(db):
+def router(db, receipt_wake):
     routes = APIRouter(prefix='/api/v1')
     service = Service(db)
 
@@ -33,19 +33,25 @@ def router(db):
 
     @routes.post('/operations')
     def execute(operation: Operation):
-        return service.execute(operation)
+        result = service.execute(operation)
+        if operation.kind == 'receipt.retry':
+            receipt_wake.set()
+        return result
 
     @routes.post('/sync/push')
     def sync_push(batch: PushBatch):
         return sync.push(service, batch.operations)
 
     @routes.get('/sync/pull')
-    def sync_pull(cursor: int = Query(0,ge=0), limit: int = Query(100,ge=1,le=100)):
-        return sync.pull(db,cursor,limit)
+    def sync_pull(cursor: int = Query(0,ge=0), limit: int = Query(100,ge=1,le=100),
+                  x_pigpen_cursor: str | None = Header(None)):
+        return JSONResponse(sync.pull(db, cursor, limit, x_pigpen_cursor),
+                            headers={'Cache-Control': 'no-store'})
 
     @routes.get('/sync/snapshot')
-    def sync_snapshot():
-        return sync.snapshot(db)
+    def sync_snapshot(x_pigpen_cursor: str | None = Header(None)):
+        return JSONResponse(sync.snapshot(db, with_token=x_pigpen_cursor == 'start'),
+                            headers={'Cache-Control': 'no-store'})
 
     @routes.post('/purchases/{purchase_id}/attachments')
     def upload(purchase_id: UUID, operation_id: UUID = Form(...), actor_id: UUID = Form(...),
@@ -57,8 +63,9 @@ def router(db):
             data=file.file.read(MAX_UPLOAD+1)
         finally:
             file.file.close()
+        metadata=image_metadata(data,file.content_type,file.filename)
         with image_lock(db.settings):
-            metadata=store_image(db.settings,data,file.content_type,file.filename)
+            store_image(db.settings,data,metadata)
             return finish_upload(purchase_id,operation_id,actor_id,client_time,metadata)
 
     def finish_upload(purchase_id,operation_id,actor_id,client_time,metadata):
@@ -72,7 +79,13 @@ def router(db):
             get(c,s.purchases,purchase_id)
             return {'items':[dict(r) for r in c.execute(select(s.attachments).where(s.attachments.c.purchase_id==str(purchase_id),s.attachments.c.deleted==False)).mappings()]}
 
-    @routes.get('/attachments/{identifier}/content')
+    def hold_image():
+        # FileResponse opens the path after the handler returns. Keep it
+        # published until the response completes, including range requests.
+        with image_lock(db.settings, shared=True):
+            yield
+
+    @routes.get('/attachments/{identifier}/content', dependencies=[Depends(hold_image)])
     def attachment_content(identifier: UUID):
         with db.transaction() as c:
             record=get(c,s.attachments,identifier)
@@ -98,10 +111,12 @@ def router(db):
             data=file.file.read(MAX_UPLOAD+1)
         finally:
             file.file.close()
+        metadata=image_metadata(data,file.content_type,file.filename)
         with image_lock(db.settings):
-            metadata=image_metadata(data,file.content_type,file.filename)
-            return JSONResponse(service.create_scan(str(operation_id),str(actor_id),client_time.isoformat(),metadata,data),
-                                status_code=202,headers={'Cache-Control':'no-store'})
+            result = service.create_scan(str(operation_id), str(actor_id), client_time.isoformat(), metadata, data)
+        if result['status'] == 'queued':
+            receipt_wake.set()
+        return JSONResponse(result, status_code=202, headers={'Cache-Control':'no-store'})
 
     @routes.get('/receipt-scans')
     def scan_list(actor_id: UUID):
@@ -118,7 +133,7 @@ def router(db):
             row=public_scan(get(c,s.receipt_scans,identifier))
         return JSONResponse(row,headers={'Cache-Control':'no-store'})
 
-    @routes.get('/receipt-scans/{identifier}/content')
+    @routes.get('/receipt-scans/{identifier}/content', dependencies=[Depends(hold_image)])
     def scan_image(identifier: UUID):
         with db.transaction() as c:
             row=get(c,s.receipt_scans,identifier);require_image(row)

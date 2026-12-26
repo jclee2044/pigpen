@@ -38,3 +38,10 @@ def household(client):
 @pytest.fixture
 def users(client, household):
     return [submit(client, 'user.create', {'name': name}) for name in ['Alex', 'Sam', 'Jo']]
+
+
+@pytest.fixture
+def november_calendar(monkeypatch):
+    """Keep November scenarios independent of which months have elapsed on the host."""
+    from pigpen.category_months import CategoryMonthServices
+    monkeypatch.setattr(CategoryMonthServices, 'current_month', lambda self, c: '2026-11')

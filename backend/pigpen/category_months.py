@@ -2,7 +2,7 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from uuid import uuid5, NAMESPACE_URL
-from sqlalchemy import select
+from sqlalchemy import func, select
 from . import schema as s
 from .domain import month_bounds
 from .records import get
@@ -50,20 +50,39 @@ class CategoryMonthServices:
         month_bounds(month)
         return c.execute(select(s.category_months).where(s.category_months.c.month == month)).mappings().first()
 
+    def plan_rows(self, c, first, last):
+        # Only the last plan before the range can supply an inherited month.
+        cm = s.category_months.c
+        prior = select(func.max(cm.month)).where(cm.month < first, cm.deleted.is_(False)).scalar_subquery()
+        months = c.execute(select(s.category_months).where(
+            cm.deleted.is_(False), cm.month.between(first, last) | (cm.month == prior))).mappings().all()
+        sources = {m['month'] for m in months}
+        budgets = c.execute(select(s.budget_months).where(
+            s.budget_months.c.month.between(first, last) | s.budget_months.c.month.in_(sources))).mappings().all()
+        allocations = c.execute(select(s.allocations).where(
+            s.allocations.c.budget_month_id.in_([b['id'] for b in budgets]),
+            s.allocations.c.deleted.is_(False))).mappings().all() if budgets else []
+        categories = c.execute(select(s.categories)).mappings().all()
+        return categories, months, budgets, allocations
+
     def resolved_month(self, c, month):
         month_bounds(month)
-        def rows(table):
-            return list(c.execute(select(table)).mappings())
-        return resolve_month(month, rows(s.categories), rows(s.category_months), rows(s.budget_months), rows(s.allocations))
+        return resolve_month(month, *self.plan_rows(c, month, month))
 
     def establish_month(self, c, month):
         existing = self.month_state(c, month)
         if existing:
             return dict(existing)
         ids, amounts, income = self.resolved_month(c, month)
+        cm = s.category_months.c
+        prior = c.execute(select(cm.budget_locks, cm.percentage_locks).where(
+            cm.month < month, cm.deleted.is_(False)).order_by(cm.month.desc()).limit(1)).first()
+        locks = [key for key in prior.budget_locks if key == 'buffer' or key in ids] if prior else []
+        percentages = [p for p in prior.percentage_locks if p['category_id'] in locks] if prior else []
         return self.save(c, s.category_months, dict(
             id=str(uuid5(NAMESPACE_URL, self.household(c)['id'] + '/categories/' + month)),
-            month=month, category_ids=ids, inherited_allocations=amounts, inherited_income_minor=income))
+            month=month, category_ids=ids, budget_locks=locks, percentage_locks=percentages,
+            inherited_allocations=amounts, inherited_income_minor=income))
 
     def freeze_elapsed(self, c):
         earliest = c.execute(select(s.category_months.c.month).order_by(s.category_months.c.month).limit(1)).scalar()
@@ -111,4 +130,5 @@ class CategoryMonthServices:
         else:
             children = set(c.execute(select(s.categories.c.id).where(s.categories.c.parent_id == category['id'])).scalars())
             ids = [identifier for identifier in ids if identifier != category['id'] and identifier not in children]
-        return self.save(c, s.category_months, {'category_ids': ids}, current)
+        percentages = [p for p in current['percentage_locks'] if p['category_id'] in ids or p['category_id'] == 'buffer']
+        return self.save(c, s.category_months, {'category_ids': ids, 'percentage_locks': percentages}, current)

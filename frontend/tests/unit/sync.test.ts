@@ -19,3 +19,19 @@ it('authoritative recovery replaces an invalid cursor without erasing pending ac
  expect((await readMeta<{cursor:number}>('cache'))?.cursor).toBe(1)
  expect((await pending()).some(x=>x.operation.operation_id===op.operation_id)).toBe(true)
 })
+
+it('shares untouched arrays and keeps the original order of updated rows',()=>{
+ const records=emptyRecords()
+ records['bill-occurrences']=[record('first',1),record('second',1)]
+ const base={cursor:1,records}
+ expect(applyPage(base,{changes:[],next_cursor:1,has_more:false})).toBe(base)
+ const next=applyPage(base,{changes:[
+  {cursor:2,resource:'bill-occurrences',record:record('first',3)},
+  {cursor:3,resource:'bill-occurrences',record:record('first',2)},
+ ],next_cursor:3,cursor_token:'next',has_more:false})
+ expect(next.records.purchases).toBe(records.purchases)
+ expect(next.records['bill-occurrences']).toEqual([record('first',3),record('second',1)])
+ expect(next.cursor_token).toBe('next')
+ expect(base.records['bill-occurrences'][0]?.revision).toBe(1)
+ expect(()=>applyPage(base,{changes:[],next_cursor:1,has_more:true})).toThrow()
+})

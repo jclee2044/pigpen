@@ -46,6 +46,8 @@ export interface BudgetSet {
   "expected_revision"?: number
   "expected_income_minor"?: number
   "allocations"?: Array<Allocation> | null
+  "budget_locks"?: Array<string | "buffer"> | null
+  "percentage_locks"?: Array<PercentageLock> | null
 }
 
 export interface CategoryCreate {
@@ -110,6 +112,11 @@ export interface InstallationSelect {
 }
 
 export type Model = Record<string, never>
+
+export interface PercentageLock {
+  "category_id": string | "buffer"
+  "basis_points": number
+}
 
 export interface PurchaseCreate {
   "category_explanation"?: string

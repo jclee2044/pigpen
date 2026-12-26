@@ -14,7 +14,7 @@ from .approvals import ApprovalServices
 from .notifications import NotificationServices
 from .attachments import AttachmentServices
 from .push import PushServices
-from .receipts import ReceiptServices
+from .receipts import ReceiptServices, public_scan
 from .image_lock import image_lock
 
 
@@ -32,6 +32,10 @@ class Service(ReceiptServices, BudgetServices, FinanceServices, ApprovalServices
         op = operation.model_dump(mode='json')
         # Preserve hashes of category commands saved by clients before 0009.
         digest_op = {**op, 'data': dict(op['data'])}
+        if op['kind'] == 'budget.set':
+            for key in ('budget_locks', 'percentage_locks'):
+                if op['data'][key] is None:
+                    digest_op['data'].pop(key)
         if op['kind'] == 'category.create' and not op['data']['allows_subcategories']:
             digest_op['data'].pop('allows_subcategories')
         elif op['kind'] == 'category.update' and op['data']['allows_subcategories'] is None:
@@ -53,7 +57,11 @@ class Service(ReceiptServices, BudgetServices, FinanceServices, ApprovalServices
                 if prior:
                     if prior['payload_hash'] != digest:
                         raise DomainError('operation_conflict', 'Operation ID already used with different content', 409)
-                    return prior['outcome']
+                    outcome = prior['outcome']
+                    # Previously saved scan responses can include parser diagnostics.
+                    if op['kind'] in {'receipt.cancel', 'receipt.retry', 'receipt.retention'}:
+                        return {**outcome, 'result': public_scan(outcome['result'])}
+                    return outcome
                 if op['kind'] != 'household.initialize':
                     self.household(conn)
                 if op['kind'] not in {'household.initialize', 'user.create'} or op['actor_id']:

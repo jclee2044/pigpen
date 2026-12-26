@@ -43,3 +43,17 @@ def test_bill_edits_preserve_recorded_occurrence_dates(client,users):
     occurrence=client.get('/api/v1/bill-occurrences?month=2026-02').json()['items'][0]
     assert occurrence['due_date']=='2026-02-28'
     assert occurrence['expected_minor']==10000 and occurrence['purchase_id']==payment['id']
+
+
+def test_month_bounds_keep_only_prior_savings_and_live_monthly_entries(client, users):
+    actor = users[0]['id']
+    category = next(c for c in client.get('/api/v1/categories').json()['items'] if c['name'] == 'Food')
+    for day, amount in [('2024-01-31', 100), ('2024-02-01', 20), ('2024-02-29', 3), ('2024-03-01', 4000)]:
+        values = dict(amount_minor=amount, transaction_date=day)
+        submit(client, 'income.create', dict(description='Pay', **values), actor)
+        submit(client, 'purchase.create', dict(item='Test', category_id=category['id'], **values), actor)
+        submit(client, 'savings.create', dict(kind='contribution', **values), actor)
+    summary = client.get('/api/v1/budget-months/2024-02').json()
+    assert summary['actual_income_minor'] == summary['spent_minor'] == 23
+    assert summary['savings_balance_minor'] == 123
+    assert summary['savings_contribution_minor'] == 23

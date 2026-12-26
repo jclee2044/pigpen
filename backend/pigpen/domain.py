@@ -37,6 +37,22 @@ def all_approved(requester_id, active_ids, votes, request_revision):
     return bool(eligible) and eligible <= approvals
 
 
+def validate_percentage_locks(targets, locks, included, allocations, income):
+    amounts = {a['category_id']: a['amount_minor'] for a in allocations}
+    amounts['buffer'] = income - sum(amounts.values())
+    ids = [p['category_id'] for p in targets]
+    eligible = set(locks).intersection({*included, 'buffer'})
+    if len(set(ids)) != len(ids) or not set(ids).issubset(eligible):
+        raise DomainError('percentage_locks', 'Choose each locked category only once.')
+    if sum(p['basis_points'] for p in targets) > 10000:
+        raise DomainError('percentage_locks', 'Fixed percentages cannot exceed 100%.')
+    # A fractional cent can be rounded in either direction to balance the plan.
+    for target in targets:
+        amount = amounts[target['category_id']]
+        if abs(amount * 10000 - income * target['basis_points']) >= 10000:
+            raise DomainError('percentage_locks', 'Review the fixed percentages for this income.')
+
+
 def budget_summary(month, categories, allocations, purchases, income=(), savings=(), expected_income=0, included=None):
     """Roll up Personal children exactly once; planned money is not actual income."""
     month_bounds(month)

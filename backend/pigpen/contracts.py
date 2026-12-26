@@ -115,11 +115,18 @@ class Allocation(Model):
     amount_minor: Money
 
 
+class PercentageLock(Model):
+    category_id: UUID | Literal['buffer']
+    basis_points: Annotated[StrictInt, Field(ge=0, le=10000)]
+
+
 class BudgetSet(Model):
     month: str
     expected_revision: Annotated[StrictInt, Field(ge=0)] = 0
     expected_income_minor: Money = 0
     allocations: list[Allocation] | None = Field(default=None, max_length=500)
+    budget_locks: list[UUID | Literal['buffer']] | None = Field(default=None, max_length=501)
+    percentage_locks: list[PercentageLock] | None = Field(default=None, max_length=501)
 
     @field_validator('month')
     @classmethod

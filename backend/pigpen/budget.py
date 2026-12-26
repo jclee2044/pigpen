@@ -3,28 +3,41 @@ from sqlalchemy import select
 from . import schema as s
 from .records import get, expect
 from .errors import DomainError
-from .domain import budget_summary, month_bounds
-from .category_months import CategoryMonthServices
+from .domain import budget_summary, month_bounds, validate_percentage_locks
+from .category_months import CategoryMonthServices, resolve_month
 
 
 class BudgetServices(CategoryMonthServices):
-    def prior_plan(self, c, month):
-        return c.execute(select(s.budget_months).where(
-            s.budget_months.c.month < month, s.budget_months.c.deleted==False
-        ).order_by(s.budget_months.c.month.desc()).limit(1)).mappings().first()
-
     def summary(self, c, month):
-        month_bounds(month)
-        budget = c.execute(select(s.budget_months).where(s.budget_months.c.month==month)).mappings().first()
-        included, allocations, expected_income = self.resolved_month(c, month)
-        def rows(table):
-            return list(c.execute(select(table)).mappings())
-        result = budget_summary(month, rows(s.categories), allocations, rows(s.purchases),
-                                rows(s.income_entries),
-                                rows(s.savings_entries),
-                                expected_income, included)
-        result['budget'] = dict(budget) if budget else None
-        return result
+        return self.period(c, [month])[0][month]
+
+    def period(self, c, months):
+        """Read a contiguous set of months once, within the caller's transaction."""
+        start, end = month_bounds(months[0])[0], month_bounds(months[-1])[1]
+        plans = self.plan_rows(c, months[0], months[-1])
+        categories, _, budgets, _ = plans
+        by_month = {row['month']: dict(row) for row in budgets}
+
+        def monthly(table):
+            rows = {m: [] for m in months}
+            for row in c.execute(select(table).where(table.c.deleted.is_(False),
+                    table.c.transaction_date.between(start, end))).mappings():
+                rows[row['transaction_date'][:7]].append(row)
+            return rows
+
+        purchases = monthly(s.purchases)
+        income = monthly(s.income_entries)
+        # Opening balance and older contributions still count toward savings.
+        savings = c.execute(select(s.savings_entries).where(s.savings_entries.c.deleted.is_(False),
+                            s.savings_entries.c.transaction_date <= end)).mappings().all()
+        summaries = {}
+        for month in months:
+            included, allocations, expected = resolve_month(month, *plans)
+            result = budget_summary(month, categories, allocations, purchases[month],
+                                    income[month], savings, expected, included)
+            result['budget'] = by_month.get(month)
+            summaries[month] = result
+        return summaries, purchases, categories
 
     def do_budget_set(self, c, op):
         data = op['data']; month=data['month']
@@ -65,6 +78,20 @@ class BudgetServices(CategoryMonthServices):
             savings_ids=[a['category_id'] for a in new_allocations if get(c,s.categories,a['category_id'])['kind']=='savings']
             if len(savings_ids)>1:
                 raise DomainError('allocations','Use the shared Savings category')
+        # This includes inherited money and retained historical allocations,
+        # even when the client did not send those rows.
+        if sum(a['amount_minor'] for a in new_allocations) > data['expected_income_minor']:
+            raise DomainError('budget_income', 'Rebalance the budget or update expected income before saving.')
+        locks = data.get('budget_locks')
+        eligible = {'buffer', *identifiers}
+        if locks is None:
+            locks = [key for key in monthly['budget_locks'] if key in eligible]
+        if len(set(locks)) != len(locks) or not set(locks).issubset(eligible):
+            raise DomainError('budget_locks', 'Choose each budget category only once.')
+        percentages = data.get('percentage_locks')
+        if percentages is None:
+            percentages = [p for p in monthly['percentage_locks'] if p['category_id'] in locks]
+        validate_percentage_locks(percentages, locks, included, new_allocations, data['expected_income_minor'])
         budget=self.save(c,s.budget_months,dict(id=op['entity_id'],month=month,expected_income_minor=data['expected_income_minor']),budget)
         if new_allocations is not None:
             old={r['category_id']:dict(r) for r in c.execute(select(s.allocations).where(s.allocations.c.budget_month_id==budget['id'])).mappings()}
@@ -76,7 +103,7 @@ class BudgetServices(CategoryMonthServices):
                         if data['expected_income_minor'] else None),deleted=False),current)
             for current in old.values():
                 self.save(c,s.allocations,{'deleted':True},current)
-        self.save(c, s.category_months, {}, monthly)
+        self.save(c, s.category_months, {'budget_locks': locks, 'percentage_locks': percentages}, monthly)
         return budget
 
     def purchase_values(self,c,op,current=None):
@@ -116,14 +143,22 @@ class BudgetServices(CategoryMonthServices):
         current=get(c,s.purchases,op['entity_id']); expect(current,op['data']['expected_revision'])
         return self.save(c,s.purchases,{'deleted':True},current)
 
-    def spending_alerts(self,c,month,op,category_id):
-        category=get(c,s.categories,category_id)
-        target=category['parent_id'] or category['id']
-        for row in self.summary(c,month)['categories']:
-            if row['category_id']!=target or row['kind']=='savings' or row['actual_minor']<=0:
-                continue
-            for suffix,hit in [('reached',row['actual_minor']>=row['allocated_minor']),('exceeded',row['actual_minor']>row['allocated_minor'])]:
-                if hit:
-                    self.notify(c,op,'budget.'+suffix,'categories',row['category_id'],
-                                event_key=f"budget:{month}:{row['category_id']}:{suffix}",
-                                recipients=[row['owner_id']] if row['owner_id'] else None)
+    def spending_alerts(self, c, month, op, category_id):
+        category = get(c, s.categories, category_id)
+        parent = get(c, s.categories, category['parent_id']) if category['parent_id'] else category
+        if parent['kind'] == 'savings':
+            return
+        target = parent['id']
+        start, end = month_bounds(month)
+        children = select(s.categories.c.id).where(s.categories.c.parent_id == target)
+        purchases = s.purchases.c
+        actual = sum(c.execute(select(purchases.amount_minor).where(
+            purchases.deleted.is_(False), purchases.transaction_date.between(start, end),
+            (purchases.category_id == target) | purchases.category_id.in_(children))).scalars())
+        _, allocations, _ = self.resolved_month(c, month)
+        allocated = next((a['amount_minor'] for a in allocations if a['category_id'] == target), 0)
+        for suffix, hit in [('reached', actual >= allocated), ('exceeded', actual > allocated)]:
+            if hit and actual > 0:
+                self.notify(c, op, 'budget.' + suffix, 'categories', target,
+                            event_key=f"budget:{month}:{target}:{suffix}",
+                            recipients=[parent['owner_id']] if parent['owner_id'] else None)
