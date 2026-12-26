@@ -170,3 +170,207 @@ Camera 1× now fits the complete source frame in a dedicated viewfinder between 
 Reference: [camera constraints and resizeMode](https://developer.mozilla.org/en-US/docs/Web/API/MediaTrackConstraints). The full-frame solution removes PigPen's extra cropping; physical iPhone lens selection and native picker behavior still require device verification.
 
 Current implementation checkpoint (November 9, 2026): later confirmed UI requirements supersede the historical proposal-only notes above. Automatic capture is enabled using local receipt-shaped-paper/text, sharpness and motion heuristics; four sharp frames across 700ms are required. Manual capture remains. The 3:4 viewfinder and image crop match; no Device camera button or approval preview remains. Current controls are Hold steady, Cancel, Save, and Keep editing / Leave. The date is inline and purchase categories are parent-only. Three-month expiry with indefinite override and normal backup retention is implemented. Physical iPhone capture calibration remains unverified; heuristic detection and OCR require review.
+
+
+Curled-receipt detection — November 22, 2026: the user reported both missed automatic capture and receipt-identification failure after using the shutter. Camera analysis now adapts its paper threshold to the surrounding brightness, measures ink against local illumination and counts text lines in narrow strips. This tolerates moderate fold shadows and curved text while retaining visible-edge, sharpness and four-frame/700ms stability checks. Server isolation adds a conservative curved-outline fallback for a complete, dominant neutral sheet with exterior contrast. It masks surrounding pixels white without forcing the outline into four corners. The existing quadrilateral path still handles ordinary flat paper; ambiguous scenes still fail. No new dependencies, model changes or API shapes. This is segmentation, not document dewarping; severely crumpled/occluded print and physical-phone behavior remain acceptance limitations.
+
+Real-photo check — November 22, 2026: eight public ExpressExpense photographs selected for actual curls, wrinkles, folds and shadows expose limitations beyond the preceding synthetic checks. With unchanged deployed code and each original treated as a full camera frame, 0/8 triggered automatic capture under ideal steadiness. Manual-camera JPEG processing yielded two correct printed totals, five boundary rejections and one blank amount. The last case (BreadFish) passed isolation but lost its header/footer and returned an incorrect merchant; acceptance is not evidence of a complete crop. Original/library images also yielded only two correct printed totals. The new fallback recovered one genuine curved receipt (El Gran Mar de Plata, $5.35) previously rejected, but the problem is not solved. Framing and low resolution contribute to some failures; visible-edge examples also fail. No application changes or deployment in this evaluation. The sample is from a previously used public corpus, not an independent holdout or a representative accuracy estimate. Sources, original photos, expected amounts, camera decisions, OCR transcripts, output crops, commands and limitations: `output/receipt-real-curves/report.md`. Physical camera and the user's failing receipt remain untested.
+
+Real-photo correction implementation — November 22, 2026: replace the white-paper silhouette and whole-frame edge density heuristics with local text-on-paper analysis, compact neighboring letter components, line evidence, stroke sharpness and the existing stability window. Visible paper borders are no longer mandatory; strong clipped text still inhibits automatic capture, and manual capture remains available. Preview analysis uses at most 480 pixels on the longer side and does not upscale small sources. Work is capped for very noisy frames. The 1× preview and saved photo now use the complete source aspect ratio, superseding the historical forced 3:4 crop; 1–4× zoom remains centered and matches the preview. This directly prevents the extra loss seen on square/landscape camera sources.
+
+Server framing uses a permissive neutral-paper region only to trim a padded exterior rectangle. No silhouette masking or perspective warp is applied. When paper/background merge or the original is already closely cropped, preserve the complete image rather than guessing a crop. OCR then requires readable receipt/monetary evidence; existing review and failed-scan flows apply. Original attachments remain unchanged. Two parser fixes address explicit purchase-policy thresholds after a total and a printed tax-inclusive subtotal corroborated by net amount plus tax. These are constrained arithmetic/text rules, not invented amounts. No new dependencies, models, API shapes or database changes.
+
+Regression fixtures are the original public photos in `tools/fixtures/receipt-photos/` with source attribution/checksums. Six additional photos were reserved for this revision's validation; their source corpus has been used in earlier parser development, so they are not a fully independent OCR benchmark. Final commands/results and deployment evidence will be recorded in `output/receipt-reliable/report.md`. Physical-phone acceptance remains open.
+
+Real-photo verification and deployment completed November 22, 2026 in separate release `c039134f07f7193e`. Eight actual curled/wrinkled photographs now yield expected totals with preserved receipt pixels; seven capture automatically, one clipped low-resolution image requires manual capture. Six further photos meet expected amounts or deliberate abstentions. This is a regression set, not independent accuracy measurement; real phone autofocus/exposure remains to be checked. Full images, commands and limits: `output/receipt-reliable/report.md`. Frozen runtime/deployment instructions are in `docs/home-server-deployment.md`.
+
+## Long receipt capture — December 14, 2026
+
+In the receipt camera, tap for a single photo or hold the shutter at the top of a long receipt and move straight down at a steady distance with both sides visible. The camera matches overlapping sections locally and gives guidance when alignment is lost. Release with the bottom visible. After a lost match, hold again over the last captured section to continue, or start over. Only the completed JPEG goes to the existing receipt-scans upload endpoint. Review, confirmation, cancellation and attachment retention use the existing one-image contract. Capture progress is local to the open camera.
+
+### Continuous panorama follow-up
+
+A held shutter now samples arriving video frames, with a timer fallback. Alignment checks repeated item rows across the receipt and matches patches of print through small changes in camera angle, distance and exposure. Each accepted view is straightened into the coordinates of the first section before its new rows are appended. The camera keeps the capture resolution consistent if the video stream changes resolution at the same aspect ratio.
+
+The joined receipt grows in the main camera window. A separate live inset guides the next movement. When the paper extends beyond the screen, the main window follows the newly captured rows. A gap pauses progress until common lines come back into view. A stalled camera offers a restart while retaining previously joined sections.
+
+### Discounted items on multiline receipts — December 14, 2026
+
+When the printed table has separate Description, Qty, Price and Total columns, product codes and Net Price rows, the reader groups each product from its code through its own net price. It uses the after-discount line amount for the editable description and preserves repeated products. A second local OCR pass widens narrow print and reduces fold shadows. If a name is unclear and the product code is legible, review shows the printed code with a prompt to check the name. Ambiguous prices can leave a partial list.
+
+A printed subtotal can verify a unique sequence of observed net prices and item-level discount calculations. Each suggested item amount needs price evidence within its own product block. On a simple subtotal, tax and total slip, a conflicting total triggers another reading of the printed amount fields. If the conflict persists, review leaves the amount for manual entry.
+
+A December 14 follow-up recovered a missing retail table on a second scan of the same sheet. The reader checks the four printed headings in column order and can tolerate a single misread letter in up to two headings when the product codes and net-price rows are present. Small print gets a magnified reading. A repeated product code can confirm a spelling only when that spelling is readable at every occurrence being matched. If the receipt prints a positive item count and the item list is empty, review prompts the purchaser to check the photo.
+
+### Grocery sale prices and weighted produce — December 14, 2026
+
+The reader associates “PRICE YOU PAY” with the immediately preceding product, allowing an intervening store coupon. Each occurrence keeps its own net price. When legible, the regular price and coupon must agree with the printed net amount. An unclear or conflicting sale price prompts review. A separate weight calculation is excluded so the produce appears once at the extended price.
+
+On a receipt with this coupon layout the reader can recheck up to 12 damaged price cells locally. The crop excludes the adjacent tax code. At least three clear readings must agree with one another and with the digits in the original row. The reader never fills in a missing price by subtracting the other items from the charge.
+
+### Motion blur on a repeat grocery scan — December 14, 2026
+
+If the first grocery pass disagrees with the printed item count or the charge less tax, the reader can check up to 64 product rows on receipts with repeated store coupon and “PRICE YOU PAY” groups. It uses the local spacing of neighboring rows and the separate regular and sale price columns. Upright readings of each cell use the original pixels and a vertically sharpened copy. A missing label above a coupon gets a fresh reading of that location.
+
+Only observed prices can enter the calculation. The reader accepts a complete sequence when exactly one combination matches the charge less tax and the number of products agrees with any legible item count. If it cannot verify the whole list, it can offer a longer partial list of individually supported items with a warning. No prices or product names come from previous purchases or other scans.
+
+### Blurred sections during a sweep — December 15, 2026
+
+The camera compares fine edges and broader contrast in matching lines across consecutive views. It favors the clearer view when joining them. A marked loss of fine detail pauses the join and leaves the last clear view in place. A stationary camera can supply the next clear exposure without restarting the sweep.
+
+The local reader handles split store coupons and distorted sale labels. It uses the measured tilt to place name and price crops on the original image. Gaps of one to three rows are reread only when those positions explain the printed count exactly. The count supplies locations only. Each recovered row still needs readable product and price evidence.
+
+For a limited set of blurred regions, the reader estimates directional motion and checks additional, locally restored copies of the print. These copies never replace the uploaded image. Conflicting spellings can be resolved using a complete alternate reading supported by the original label or repeated readings of a size word. Up to eight unclear sale groups get separate checks of the regular price and coupon cells. The difference is eligible only with a printed item count and repeated, unambiguous readings of both amounts. All candidates must still produce a unique sequence matching the charge less printed tax. The reader omits uncertain entries from a partial recovery and keeps the review warning.
+
+### Finishing at the bottom and checking weak rows — December 15, 2026
+
+Once the camera has joined a view containing the bottom edge, it can finish on release even if the live picture no longer overlaps the receipt. The edge check compares paper and background brightness across the center of the captured frame and requires the transition to line up across at least seven of nine samples. A short movement can capture the edge before the usual minimum travel distance. If the final view cannot be joined and the bottom is uncertain, the user can finish with the existing preview or resume. An interrupted gesture never submits automatically.
+
+For repeated grocery sales, the reader checks the full distance between product and net price if a shifted coupon would otherwise create a second product. The optional retry uses the printed item count and revisits at most ten uncertain products. It can check the repeated label on a coupon, inspect a longer label up to its printed width, or read a word fragment separately to confirm a complete observed spelling. Shorter overlapping regions must agree on local motion before the reader tries another restoration. Repeated price readings still need a unique reconciliation. If that fails, the retry is discarded and the existing review safeguards apply.
+
+### Crop camera scans to the paper — December 15, 2026
+
+The camera traces both sides of the paper and any visible top and bottom edges. It uses a reduced frame to locate the outline, then clips the original camera pixels. Printed strokes, prices and shadows inside that outline retain their original detail. A single camera photo uses the same edge detection as a long scan.
+
+During a sweep, the camera matches overlapping print and adds the accepted paper sections to a fixed-width vertical image. The growing preview and the JPEG sent for reading and attachment are drawn from the same sections. When the camera loses the sides of a previously detected sheet, it keeps the last accepted preview and asks the user to bring the edges back into view. A close-up can fill the frame. A contrasting surface helps the camera locate the edges.
+
+### Patterned surfaces and wrapped item descriptions — December 15, 2026
+
+The split camera keeps the same framing before, during and after a hold. For a sweep with both paper edges visible, the crop follows the consistent part of each edge, smooths small measurement steps and maps each horizontal row to the same width. The preview and saved JPEG use the same straightened sections. This is an estimate from the camera image. A flat sheet with its edges visible against a contrasting surface is still the easiest to isolate.
+
+Parser v20 recognizes receipts that put an item code and two prices above a separate description. It checks column positions and vertical proximity, keeps each printed line total once, preserves repeated names and compares their sum to the subtotal. An unclear row or a mismatch prompts review. A clear shopping message or store web address can corroborate a misread Goodwill logo. Existing purchases and in-progress reviews are unchanged.
+
+### Target receipt header — December 15, 2026
+
+The local reader checks the top of the framed receipt for a solid center, light gap and dark outer ring in the proportions of the Target logo. It checks the pattern around a fitted ellipse to accommodate camera tilt and can read black or red ink. A match takes precedence over a department heading when suggesting the merchant. A scan still needs readable monetary text to reach review.
+
+### Card sale slips with only an amount — December 15, 2026
+
+Both scan acceptance and total selection recognize a high-confidence sale heading, card indicator, approval and one positive AMOUNT. A second price, tip field, separate total or reversal evidence disables this fallback. The existing currency and review checks still apply. A slip without products leaves the item list empty.
+
+### Single photos on fabric — December 15, 2026
+
+When a background has strong edges of its own, the single-photo camera also checks for a narrower sheet of neutral paper around the center of the frame. A small neighborhood vote filters out light threads. The camera uses this inner outline only when both sides are consistent and it substantially reduces the width. It clips the full-resolution frame before saving the JPEG. Existing attachments, library uploads and continuous sweeps are unchanged.
+
+### Single-photo corners and shaded ends — December 15, 2026
+
+The camera samples the paper near the center to estimate its color under the current lighting. It follows consistent side boundaries even when the width at mid-height is unchanged. This allows the camera to exclude a patch of fabric at one corner and detect a shaded bottom edge independently. Tinted paper and uncertain color outlines use the brightness detector. This replaces the earlier minimum width reduction check for single photos. The saved photo and the review image still use the same JPEG.
+
+### Upright single-camera photos — December 15, 2026
+
+When all four edges are clear, the camera estimates the angle of the printed rows, smooths both long sides and maps the sheet to a rectangle. It samples the original frame once per output pixel before JPEG encoding. The correction applies to both the photo in review and the saved attachment. If the paper is partly out of frame, the measurements conflict, or the input exceeds 12 million pixels, the camera uses the existing rotation and outline crop. This adjustment addresses tilt and taper. It does not detect upside-down content. Library uploads, long sweeps and old attachments are unchanged.
+
+The phone performs framing, cropping and straightening with browser image processing. The local server reads the submitted JPEG with RapidOCR and ONNX Runtime, then Python rules turn recognized text into suggestions. No hosted model is called for scanning.
+
+### Dim restaurant slips and separate cents boxes — December 15, 2026
+
+A single camera photo can contain the edge of a second copy. If color matching fails in warm light, the camera can trace the bright area connected to the center of the frame. A shadow across paper that continues to the frame edge should leave the header visible. The local reader also accepts a smaller, rectangular, centered slip with clear long sides, even when it touches the top of an uploaded photo. Comparable sheets still require a retake. The OCR crop preserves the original upload.
+
+The reader can check a faint Tip label between two aligned totals by reading it upright. For split handwriting, it checks the dollar and cents columns against the printed charge and the tip. A whole-dollar tip needs matching cents in the printed and final amounts. Clearly conflicting digits or an unresolved second total require review. Card processing labels such as “Chip Read” cannot supply the merchant. Only a fresh scan uses the new interpretation. Existing drafts, saved purchases, and continuous capture are unchanged.
+
+### Manual receipt cropping — December 15, 2026
+
+The browser retains the full single-shot camera frame in memory for the current scan, before digital zoom, masking or straightening. Automatic capture still uploads the processed photo. The editor starts with a rectangle around the detected paper on the original frame. Each adjustment samples that original, so widening the selection can recover edges even after several edits. Retaking, leaving, switching profiles or saving releases the frame. For library photos and long sweeps the available area is the selected file or completed stitched image. Old attachments cannot recover discarded pixels.
+
+Applying the rectangle sends the selected area through the existing scan upload and status endpoints. A full library image within the upload limit can be reused directly. New crops up to two megapixels prefer lossless PNG to protect faint handwriting. Larger crops use JPEG with a 12-megapixel output limit. The existing 10 MiB upload limit applies. A manual shutter press with no detected outline opens the editor before the first upload.
+
+The current review stays available until a replacement succeeds. A failed read lets the user adjust the selection or cancel back to the previous review. On success the app cancels the superseded scan, updates fields that still match the previous suggestions and keeps manual edits, category and photo retention choices. Approval of the details and any duplicate override must be given again. Only saving the reviewed purchase attaches the selected image. The API contract and draft retention policy are unchanged.
+
+### Tap the receipt to crop — December 15, 2026
+
+The preview is the only entry point to the crop editor. This supersedes the automatic editor opening on a manual shutter press with no detected outline. In that case the browser shows a scaled preview of the local frame and waits for the user to tap the photo and apply a selection before any upload. A failed scan or interrupted upload displays the selected image using a temporary browser URL. The preview releases that URL when it changes or closes. Tapping, resizing and canceling a selection make no scan request. Existing review, replacement and save behavior remains unchanged.
+
+### Pale tabletops and merchant headers — December 16, 2026
+
+For single camera photos the browser compares two paper color tolerances. A narrower fit can separate a pale tabletop from the sheet when the brightness is similar. It checks for a repeated color change along each side and keeps the wider fit if rows of dark strokes suggest it would lose print. The wider fit still supplies the ends when available to protect shaded headers and footers. Tap the preview to correct uncertain edges. This does not reprocess saved images, library uploads or long sweeps.
+
+Parser v24 normalizes the merchant suggestion on fresh scans, including the misread heading “ALTAR'O STATE”. The local reader looks for the Chick-fil-A chicken head in the printed wordmark and circular badge without requiring legible brand lettering. It still needs readable receipt text to make a review. Faint, clipped or heavily distorted logos can be missed. Nothing changes existing purchases or pending reviews.
+
+### Retail savings and add-ons — December 16, 2026
+
+A “You saved” amount can appear between products and again below the payment. Parser v25 ignores that promotion in both places. A printed coverage tier such as $0–$9.99 needs a separate charge to become an item.
+
+When the recognized items between Purchases and Purchase Subtotal do not add up, the local reader can reread that section once at the original resolution. The second reading must show the same purchase subtotal and item charges that add up to it. The taxable subtotal may cover only some products. Original tax, final total and payment rows stay in place. If the retry fails to reconcile, the first reading remains available for review. Rescan to apply this change to a photo. Existing drafts and purchases keep their original fields.
+
+### Overlapping retail columns — December 16, 2026
+
+Parser v26 removes standalone coverage ranges before pairing the reread product names and charges. A second pass may separate the Purchase Subtotal label and value. To confirm the first reading, an adjacent amount must match the original printed amount, vertical position and right edge. The observed item charges must still add up exactly. This check cannot supply a missing charge or override a different subtotal.
+
+If only an add-on is readable and the section still fails that check, the review keeps the incomplete-item warning and uses the merchant-based purchase name. Clipped savings footers missing the initial Y are also recognized. Recheck every field before saving.
+
+### Protecting receipt edges and reading small print — December 17, 2026
+
+Still photos now keep a small margin outside the detected edges. The camera looks for print continuing across a shadow, crease or dark logo and checks for a gap before extending toward another slip. When it recovers an uncertain edge, it skips perspective correction. If the measured sheet covers at least 96% of the frame, the camera keeps the whole frame. This intentionally leaves a little more background in some photos. With no reliable outline, the shutter can still keep a local photo for manual adjustment. Tap the preview to edit the original. Continuous long-receipt capture is unchanged.
+
+The server checks for rows of print beyond a dark end before trimming again. A dominant sheet in warm light can reach the text check even when its outline is irregular. A small-print retry enlarges and normalizes contrast once. It can replace the first pass only with a higher-scoring receipt reading. If both passes are readable and disagree on the amount, the first reading stays in place. The reader also accounts for sloping price columns and slightly overlapping bold words.
+
+#### Public-photo regression results
+
+Tested 142 labeled photographs from [ExpressExpense.com SRD](https://expressexpense.com/blog/free-receipt-images-ocr-machine-learning-dataset/) and 80 test scans from [ICDAR 2019 SROIE](https://huggingface.co/datasets/jsdnrs/ICDAR2019-SROIE), plus 80 generated perspective views of those scans on varied backgrounds with lighting changes. The photographs include similar layouts and copies. They are development examples, not independent estimates of future performance. All processing ran locally.
+
+| Measure | Previous release | December 17 |
+| --- | ---: | ---: |
+| Automatic crops that cut into a labeled text box | 6 of 159 | 0 of 159 |
+| Views held for manual cropping among 160 annotated views | 1 | 1 |
+| Median paper area lost on the 79 automatically cropped perspective views | 2.05% | 0.06% |
+| Median background share of those crops | 0.00% | 1.44% |
+| Exact totals from original photos with a known amount | 100 of 129 | 124 of 129 |
+| Exact totals after browser camera processing, counting manual cases as misses | 102 of 129 | 117 of 129 |
+
+Crop scoring compared the browser mask and any perspective trim with the published text boxes in the original and transformed coordinates. The final automatic crops covered all 8,827 annotated boxes. The second group of 40 scans exposed a folded corner and was rerun after the full-frame safeguard. A box check cannot detect every bad crop. The restaurant photos lack box annotations and were checked separately with previews and amounts.
+
+For direct uploads, five known totals remained blank. On the camera path, eight known totals needed a manual crop and four had no amount suggestion. Neither path suggested an incorrect total on this set. Among the 13 photos without a reliable reference amount, direct uploads left all 13 blank and the camera left 12 blank with one manual crop. Tests used existing manually read labels. Unchanged OCR results were reused where applicable, with changed crops and affected readings processed again.
+
+For the first 40 SROIE scans, the browser-to-OCR test matched 4,710 of 5,074 reference words, up from 4,623. Recall went from 91.1% to 92.8% and precision from 90.5% to 90.9%. On their angled views, matches went from 4,190 to 4,327. Recall rose from 82.6% to 85.3% while precision slipped from 85.9% to 84.9%. This counts repeated uppercase alphanumeric tokens per image, ignoring order and punctuation. It measures readable words, not line order or item-to-price pairing. Always check the review before saving.
+
+## Troubleshooting a missing item — December 18, 2026
+
+Scan decisions are for backend troubleshooting only. The original Scan details panel has been removed from receipt review and saved purchases. On the server, use a read-only query against the matching scan ID to inspect the original decisions, independent of edits to the purchase. Scans made before parser 28 may have no decision history.
+
+```sql
+SELECT json_extract(suggestions, '$.parser_version') AS parser_version,
+       json_extract(suggestions, '$.evidence.decisions') AS decisions
+FROM receipt_scans WHERE id = :scan_id;
+```
+
+Compare a missing item's printed price with the numbered rows. A skipped amount can point to a rule such as an address match, an unclear name, or the end of the item list. An absent price can also mean recognition or layout grouping missed it. Row numbers refer to grouped scanner rows, so they can differ from printed line numbers. Scores describe how clearly OCR read the text. Even a high score can accompany a classification mistake. See the [scan decision contract](backend-api.md#receipt-scan-decisions--december-18-2026) for limits and storage.
+
+Parser 28 separates the address check for priced item names from the merchant filter. It accepts a short quantity with descriptive words after the street suffix while still excluding street addresses ending at the suffix and common suite and unit designations. For a short logo heading, it checks for a more complete printed name supported by the stacked logo text or a business heading above the address. This change only affects new scans. Review remains required.
+
+## Card slip over an invoice — December 18, 2026
+
+Parser 29 checks whether a card slip and part of an invoice share the photo. A clear dollar amount between centered SALE and APPROVED headings defines the slip's width. The scanner can exclude a separate invoice header and one quantity/price pair when the figures align under their own column headings to one side. It then reads the merchant and charge from the slip together. The original photo still shows both documents.
+
+If text crosses the boundary, another charge appears, or the slip fails the existing approval checks, the scanner keeps the full reading. A tip, reversal, unclear amount or unsupported currency can still prevent a suggestion. When the approved amount is accepted, the backend records it as the printed total. Existing drafts retain their original suggestions. Use **Retake photo** and choose the image again to run a new scan.
+
+## Match the visible camera area — December 18, 2026
+
+The camera measures the left pane before sampling the video. It uses the centered area that fills that pane, then applies digital zoom. This keeps hidden edges out of automatic detection, the still image sent for recognition, and the stitched preview and photo. If the screen changes size, the next frame uses the new proportions. A large change in proportions during a sweep still requires starting over.
+
+## Recovering overlap after a quick move — December 19, 2026
+
+During a held scan, the camera can join a farther-down view when roughly a third of the previous frame is still visible and the shared print matches. It checks nearby matches first and requires stronger agreement for a longer jump. When the scanner cannot add a section, the status under the previews says that the preview is paused and gives the next action. The captured receipt stays visible on the right and grows again when the scanner can match the next section.
+
+The single-shot crop editor continues to keep the original frame locally. Its initial selection maps the detected paper back through both the viewfinder crop and zoom. When no outline is found, the preview and initial selection cover the visible area and wait for confirmation before upload. The photo library and server API are unchanged.
+
+## Welcome headings, timestamps and scrolling — December 19, 2026
+
+Parser 30 accepts a “Welcome to” prefix on a recognized brand heading. It reads an abbreviated month, day and four-digit year with or without a comma before the year. Invalid dates are ignored and conflicting dates still leave the suggested date blank. These changes apply to new readings, including retries. The API and review step are unchanged.
+
+Opening a modal keeps the underlying page in place. If a scan or review needs more room than the screen allows, its contents can scroll independently. Closing the last modal restores page scrolling.
+
+## Damaged dollar signs and item prices — December 19, 2026
+
+Parser 31 recognizes additional misread subtotal headings and keeps them out of the product list. When a dollar price contains letters that resemble digits, the reader can recheck the price box on a simple receipt with a subtotal, tax, total and matching card payment. Two complete readings must agree on the price and preserve the printed cents. The items must add up to the subtotal, and the subtotal plus tax must match the final charge. A bare leading 5 in the subtotal can represent the dollar sign only when all those checks agree. A clear price with a dollar sign retains its leading 5.
+
+When the damaged price cannot be verified, the description omits that item and the review warns about the missing price. The parser also handles faint quantities overlapping product names and can check a damaged brand heading against the store website printed on the same receipt. Existing reviews and purchases retain their data. To get a new reading from a review, choose **Retake photo** and select the image again.
+
+## Register item quantities and settled balances — December 22, 2026
+
+Parser 32 reads register receipts that print the product code and name above the quantity, unit price and line charge. It uses the printed line charges in the description and preserves repeated labels. Each quantity times its unit price must match the corresponding charge. The summed quantities and charges must also match the printed item count and subtotal.
+
+A clear subtotal and sales tax, including a state abbreviation such as PA, can confirm the printed total when the card amount is detached from its label. A later zero balance means the charge is settled when those figures agree and there is no competing payment amount. Use **Retake photo** to apply the new reading to an existing draft.
+
+## Handwritten tips beside preprinted rules — December 22, 2026
+
+Parser 33 recognizes “Total with Tip” on restaurant payment slips. When the first readings of the tip box are unclear, the local scanner can reread the handwriting with less of the printed rule in view. It offers the final charged amount and a tip line only when the separately read check, tip and final amount agree in cents. Blank or conflicting fields still require manual review. For an existing draft, choose **Retake photo** and select the receipt again.

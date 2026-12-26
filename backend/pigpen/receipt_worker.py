@@ -11,6 +11,7 @@ from .receipts import expired
 from .receipt_parser import parse_receipt
 from .attachments import attachment_path
 from .image_lock import image_lock
+from .receipt_storage import active_keys, compact_next, remove_unused
 
 ROOT=Path(__file__).resolve().parents[2]
 
@@ -25,8 +26,10 @@ def extract(path):
     if run.returncode:
         raise RuntimeError('OCR process failed')
     result=json.loads(run.stdout)
-    if isinstance(result,dict) and result.get('error')=='receipt_boundary':
-        raise ReceiptBoundaryError()
+    if isinstance(result,dict):
+        if result.get('error')=='receipt_boundary':
+            raise ReceiptBoundaryError()
+        raise RuntimeError('No readable receipt text')
     return parse_receipt(result)
 
 
@@ -74,24 +77,28 @@ def cleanup(db, stamp=None):
                     service.save(c,s.attachments,{'expired_at':stamp},dict(raw_image))
             # Expired metadata commits first. A crash before unlink is retried next run.
         with db.transaction() as c:
-            expired_rows=[dict(r) for r in c.execute(select(s.receipt_scans).where(s.receipt_scans.c.expired_at.is_not(None))).mappings()]
-            protected={r['storage_key'] for r in c.execute(select(s.attachments)).mappings() if not r['expired_at']}
-            protected.update(r['storage_key'] for r in c.execute(select(s.receipt_scans)).mappings() if not r['expired_at'])
-        for row in expired_rows:
-            if row['storage_key'] in protected:continue
-            try:path=attachment_path(db.settings,row)
-            except Exception:continue
-            path.unlink(missing_ok=True)
+            # Also retry interrupted post-compression unlinks. Never sweep
+            # unclassified files, and protect even deleted manual attachments.
+            obsolete = set(c.execute(select(s.receipt_scans.c.storage_key).where(
+                s.receipt_scans.c.expired_at.is_not(None))).scalars())
+            obsolete.update(c.execute(select(s.receipt_scans.c.source_key).where(
+                s.receipt_scans.c.source_key.is_not(None))).scalars())
+            remove_unused(db.settings, obsolete, active_keys(c))
 
 
-def loop(db, stop):
+def loop(db, stop, wake):
     import time
     last_cleanup=0
+    skipped=set()
     while not stop.is_set():
         try:
             if time.monotonic()-last_cleanup>86400 or not last_cleanup:
                 cleanup(db);last_cleanup=time.monotonic()
-            worked=process_once(db)
+                skipped.clear()
+            worked=process_once(db) or compact_next(db, skipped)
         except Exception:
             worked=False
-        stop.wait(.2 if worked else 2)
+        # Committed uploads and retries wake us immediately. Keep the timed
+        # check for recovered leases and work queued by another process.
+        wake.wait(.2 if worked else 2)
+        wake.clear()

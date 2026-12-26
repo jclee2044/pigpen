@@ -1,4 +1,8 @@
-"""Conservative paper isolation using the existing OCR environment's OpenCV."""
+"""Conservative paper framing using the existing OCR environment's OpenCV.
+
+Never erase pixels inside a receipt or force curved paper into four corners.
+An uncertain boundary keeps the original frame for OCR and content validation.
+"""
 import cv2
 import numpy as np
 
@@ -7,115 +11,98 @@ class ReceiptBoundaryError(ValueError):
     pass
 
 
-def isolate_receipt(image):
-    """Return only the detected paper, or reject an ambiguous scene.
+def _printed_region(gray):
+    """Require a cluster of character-sized marks across several lines."""
+    h, w = gray.shape
+    radius = max(2, round(min(h, w) * .009))
+    size = 2 * radius + 1
+    paper = cv2.morphologyEx(gray, cv2.MORPH_CLOSE, np.ones((size, size), np.uint8))
+    ink = ((cv2.subtract(paper, gray) > 20) & (paper > 58)).astype(np.uint8)
+    _, _, stats, centers = cv2.connectedComponentsWithStats(ink)
+    _, _, width, height, area = stats[1:].T
+    letters = ((height >= 3) & (height <= h*.07) & (width < w*.12) &
+               (area >= 4) & (area < width*height*.93) & (width < height*6))
+    if letters.sum() < 30:
+        return False
+    cx, cy = centers[1:][letters].T
+    # Count separate bands with repeated marks in the central part of the
+    # photograph. A light object, single label or border is insufficient.
+    middle = (cx > .2*w) & (cx < .8*w)
+    bands = np.histogram(cy[middle], bins=16, range=(0, h))[0]
+    return np.count_nonzero(bands >= 4) >= 5
 
-    Supports a dominant light paper quadrilateral and already tightly cropped
-    scans with a continuous neutral paper border. This is not receipt semantics.
-    """
+
+def _uncertain_sheet(image, gray, hsv, reason):
+    # Warm light or a shadow can break a sheet into patches. Look for a
+    # contiguous, moderately light backdrop behind the print before allowing
+    # the full frame through to the separate monetary-content check.
+    h, w = gray.shape
+    mask = ((gray > 54) & (hsv[:, :, 1] < 175)).astype(np.uint8)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((11, 11), np.uint8))
+    contours = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]
+    areas = sorted((cv2.contourArea(c) for c in contours), reverse=True)
+    if (not areas or areas[0] < .32*w*h or (len(areas)>1 and areas[1] > .4*areas[0])
+            or not _printed_region(gray)):
+        raise ReceiptBoundaryError(reason)
+    return image
+
+
+def isolate_receipt(image):
     height, width = image.shape[:2]
     scale = min(1.0, 1000 / max(height, width))
     small = cv2.resize(image, (round(width * scale), round(height * scale)))
+    hsv = cv2.cvtColor(small, cv2.COLOR_RGB2HSV)
     gray = cv2.cvtColor(small, cv2.COLOR_RGB2GRAY)
-    saturation = cv2.cvtColor(small, cv2.COLOR_RGB2HSV)[:, :, 1]
+    # A permissive paper mask includes shadowed/warm paper, not just the
+    # brightest patch. Fill ink-sized gaps before looking at whole sheets.
+    mask = ((gray > 65) & (hsv[:, :, 1] < 100)).astype(np.uint8) * 255
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     h, w = gray.shape
-    smooth = cv2.GaussianBlur(gray, (5, 5), 0)
-    otsu, _ = cv2.threshold(smooth, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    candidates = []
-    masks = []
-    for threshold in sorted(set([int(otsu), 120, 150, 180, 205])):
-        mask = (smooth > threshold).astype(np.uint8) * 255
-        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
-        masks.append((mask, cv2.RETR_EXTERNAL, 0))
-    padded = cv2.copyMakeBorder(smooth, 4, 4, 4, 4, cv2.BORDER_CONSTANT, value=0)
-    for low, high in [(20, 60), (40, 120), (70, 180)]:
-        edges = cv2.Canny(padded, low, high)
-        edges = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
-        masks.append((edges, cv2.RETR_LIST, 4))
-    for mask, mode, padding in masks:
-        contours, _ = cv2.findContours(mask, mode, cv2.CHAIN_APPROX_SIMPLE)
-        for contour in contours:
-            contour = contour - padding
-            area = cv2.contourArea(contour)
-            if not .22 * w * h < area < .98 * w * h:
-                continue
-            hull = cv2.convexHull(contour)
-            polygon = cv2.approxPolyDP(hull, .025 * cv2.arcLength(hull, True), True)
-            if len(polygon) != 4 or not cv2.isContourConvex(polygon):
-                continue
-            vertices = polygon.reshape(4, 2).astype(float)
-            edges = np.roll(vertices, -1, axis=0) - vertices
-            lengths = np.linalg.norm(edges, axis=1)
-            if lengths.min() < min(w, h) * .18:
-                continue
-            cosines = np.sum(edges * np.roll(edges, -1, axis=0), axis=1) / (lengths * np.roll(lengths, -1))
-            if np.max(np.abs(cosines)) > .28:
-                continue
-            polygon_area = cv2.contourArea(polygon)
-            if polygon_area <= 0 or not .88 < area / polygon_area < 1.1:
-                continue
-            if cv2.pointPolygonTest(polygon, (w / 2, h / 2), False) < 0:
-                continue
-            paper = np.zeros_like(gray)
-            cv2.fillConvexPoly(paper, polygon, 255)
-            inside = cv2.erode(paper, np.ones((9, 9), np.uint8)) > 0
-            ring = (cv2.dilate(paper, np.ones((21, 21), np.uint8)) > 0) & (paper == 0)
-            if not inside.any() or np.count_nonzero(ring) < 50:
-                continue
-            brightness = float(np.median(gray[inside]))
-            if brightness < 115 or np.median(saturation[inside]) > 85:
-                continue
-            if brightness - float(np.median(gray[ring])) < 25:
-                continue
-            supported_edges = 0
-            clipped_edges = 0
-            center = vertices.mean(axis=0)
-            for start, end in zip(vertices, np.roll(vertices, -1, axis=0)):
-                midpoint = (start + end) / 2
-                inward = center - midpoint
-                inward /= max(np.linalg.norm(inward), 1)
-                contrasts = []
-                for fraction in [.15, .3, .5, .7, .85]:
-                    point = start + (end - start) * fraction
-                    inner = np.rint(point + inward * 14).astype(int)
-                    outer = np.rint(point - inward * 14).astype(int)
-                    if all(2 <= x < w-2 and 2 <= y < h-2 for x, y in [inner, outer]):
-                        ix, iy = inner; ox, oy = outer
-                        contrasts.append(float(np.median(gray[iy-2:iy+3, ix-2:ix+3])) - float(np.median(gray[oy-2:oy+3, ox-2:ox+3])))
-                if len(contrasts) < 3:
-                    clipped_edges += 1
-                elif sum(c > 15 for c in contrasts) >= 3:
-                    supported_edges += 1
-            if clipped_edges > 2 or supported_edges + clipped_edges < 4:
-                continue
-            candidates.append((polygon_area, polygon.reshape(4, 2)))
-    if candidates:
-        candidates.sort(key=lambda c: c[0], reverse=True)
-        area, corners = candidates[0]
-        # Different thresholds must agree on the document, not select conflicting
-        # overlapping panels of a screen or several pieces of paper.
-        if any(other_area > area * .65 and np.linalg.norm(other.mean(axis=0) - corners.mean(axis=0)) > min(w, h) * .1
-               for other_area, other in candidates[1:]):
-            raise ReceiptBoundaryError('Ambiguous paper boundaries')
-        corners = corners.astype(np.float32) / scale
-        # Polar ordering preserves cyclic adjacency, unlike sum/difference ties.
-        center = corners.mean(axis=0)
-        corners = corners[np.argsort(np.arctan2(corners[:, 1] - center[1], corners[:, 0] - center[0]))]
-        corners = np.roll(corners, -np.argmin(corners.sum(axis=1)), axis=0)
-        a, b, c, d = corners
-        out_w = round(max(np.linalg.norm(b-a), np.linalg.norm(c-d)))
-        out_h = round(max(np.linalg.norm(d-a), np.linalg.norm(c-b)))
-        if min(out_w, out_h) < 100:
-            raise ReceiptBoundaryError('Receipt too small')
-        target = np.float32([[0, 0], [out_w-1, 0], [out_w-1, out_h-1], [0, out_h-1]])
-        return cv2.warpPerspective(image, cv2.getPerspectiveTransform(corners, target), (out_w, out_h), borderValue=(255, 255, 255))
-    # A digital receipt/close crop has paper along every edge; do not accept
-    # colored scenes merely because they contain a few white pixels.
-    band = max(2, round(min(w, h) * .012))
-    edges = [(gray[:band], saturation[:band]), (gray[-band:], saturation[-band:]),
-             (gray[:, :band], saturation[:, :band]), (gray[:, -band:], saturation[:, -band:])]
-    coverage = [np.mean((g > 155) & (s < 55)) for g, s in edges]
-    # A clipped footer can cross one edge of an otherwise paper-filled scan.
-    if sum(c > .97 for c in coverage) >= 3 and min(coverage) > .8 or all(c > .92 for c in coverage):
+    contours = sorted(contours, key=cv2.contourArea, reverse=True)
+    if not contours:
+        return _uncertain_sheet(image, gray, hsv, 'No dominant paper region')
+    area = cv2.contourArea(contours[0])
+    x, y, cw, ch = cv2.boundingRect(contours[0])
+    (_, _), (rw, rh), _ = cv2.minAreaRect(contours[0])
+    rectangularity = area / max(rw * rh, 1)
+    # A narrow slip may touch the top of the photo with a fragment of
+    # another copy beside it. Require both long edges and a rectangular
+    # sheet covering the center before relaxing the usual area threshold.
+    centered_slip = (area >= .18 * w * h and rectangularity >= .9 and
+                     ch >= max(.55 * h, 1.5 * cw) and x > 3 and x + cw < w - 3 and
+                     cv2.pointPolygonTest(contours[0], (w / 2, h / 2), False) >= 0)
+    if area < .25 * w * h and not centered_slip:
+        return _uncertain_sheet(image, gray, hsv, 'No dominant paper region')
+    competing_area = area * .45 if centered_slip else max(area * .45, w * h * .12)
+    if any(cv2.contourArea(c) > competing_area for c in contours[1:]):
+        raise ReceiptBoundaryError('Multiple paper regions')
+    # Long restaurant slips can fill the frame vertically. Check that a
+    # broad strip of the same sheet reaches both ends despite edge shadows.
+    if .70 <= rectangularity < .80 and y == 0 and ch == h:
+        sheet = np.zeros_like(mask)
+        cv2.drawContours(sheet, contours[:1], -1, 255, cv2.FILLED)
+        if np.count_nonzero(sheet[h // 20] & sheet[-1 - h // 20]) >= .55 * cw:
+            return image
+    if min(rw, rh) < min(w, h) * .18 or rectangularity < .80:
+        return _uncertain_sheet(image, gray, hsv, 'Paper shape unclear')
+    # A close crop or pale surface can merge with paper. Do not invent a
+    # boundary or cut away a dark header/footer; let OCR validate the content.
+    if not centered_slip and (x < 3 or y < 3 or x + cw > w - 3 or y + ch > h - 3):
         return image
-    raise ReceiptBoundaryError('Receipt boundary not clear')
+    # Trim only the exterior bounding rectangle, with a generous margin.
+    # No perspective warp or silhouette mask can delete ink within this frame.
+    margin = max(8, round(min(w, h) * .025))
+    left = max(0, int((x - margin) / scale))
+    top = max(0, int((y - margin) / scale))
+    right = min(width, int(np.ceil((x + cw + margin) / scale)))
+    bottom = min(height, int(np.ceil((y + ch + margin) / scale)))
+    if min(right - left, bottom - top) < 100:
+        raise ReceiptBoundaryError('Receipt too small')
+    # A very dark fold can end the contour before the paper ends. Look
+    # for dark print on a lighter surface in the continuation of this
+    # sheet, excluding neighboring slips outside its horizontal span.
+    for end in (gray[:y, x:x+cw], gray[y+ch:, x:x+cw]):
+        if end.shape[0] >= .1*h and _printed_region(end):
+            return image
+    return image[top:bottom, left:right].copy()

@@ -53,8 +53,8 @@ def backup(settings,destination):
     from .image_lock import image_lock
     # Older schema backups must remain possible before upgrading.
     with closing(sqlite3.connect(settings.database_path.as_uri()+'?mode=ro',uri=True)) as c:
-        has_scans=c.execute("SELECT 1 FROM sqlite_master WHERE name='receipt_scans'").fetchone()
-    if has_scans:
+        current_scans = any(r[1] == 'source_key' for r in c.execute('PRAGMA table_info(receipt_scans)'))
+    if current_scans:
         from .receipt_worker import cleanup
         from .database import Database
         cleanup(Database(settings))

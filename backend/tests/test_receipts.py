@@ -61,6 +61,63 @@ def test_atomic_confirmation_replay_duplicates_and_actor(client,users,settings):
     assert client.post('/api/v1/operations',json=op2).status_code==200
     assert len(client.get('/api/v1/purchases').json()['items'])==2
 
+def test_canceled_review_does_not_block_rescan(client, users, settings):
+    first = ready(client, users, settings)
+    canceled = submit(client, 'receipt.cancel', {'expected_revision': first['revision']},
+                      users[0]['id'], first['id'])
+    assert canceled['status'] == 'canceled' and canceled['purchase_id'] is None
+    assert client.get('/api/v1/purchases').json()['items'] == []
+
+    second = ready(client, users, settings)
+    assert second['id'] != first['id']
+    saved = client.post('/api/v1/operations', json=confirmation(client, users, second))
+    assert saved.status_code == 200, saved.text
+    purchase = saved.json()['result']
+    assert client.get('/api/v1/purchases').json()['items'] == [purchase]
+    photo, = client.get('/api/v1/purchases/' + purchase['id'] + '/attachments').json()['items']
+    assert photo['receipt_scan_id'] == second['id']
+
+
+def test_rescan_ignores_deleted_purchase_but_warns_for_current_purchase(client, users, settings):
+    actor = users[0]['id']
+    original = confirmation(client, users, ready(client, users, settings))
+    deleted = client.post('/api/v1/operations', json=original).json()['result']
+    submit(client, 'purchase.delete', {'expected_revision': deleted['revision']}, actor, deleted['id'])
+
+    # Both the photo and the merchant, date and amount match the deleted record.
+    retry = confirmation(client, users, ready(client, users, settings))
+    saved = client.post('/api/v1/operations', json=retry)
+    assert saved.status_code == 200, saved.text
+    current = saved.json()['result']
+    assert client.get('/api/v1/purchases').json()['items'] == [current]
+
+    canceled = ready(client, users, settings)
+    submit(client, 'receipt.cancel', {'expected_revision': canceled['revision']}, actor, canceled['id'])
+    repeat = confirmation(client, users, ready(client, users, settings))
+    warning = client.post('/api/v1/operations', json=repeat)
+    assert warning.status_code == 409
+    assert warning.json()['error']['details']['purchase_ids'] == [current['id']]
+
+
+def test_removed_photo_no_longer_matches_but_purchase_details_still_do(client, users, settings):
+    actor = users[0]['id']
+    original = confirmation(client, users, ready(client, users, settings))
+    purchase = client.post('/api/v1/operations', json=original).json()['result']
+    photo, = client.get('/api/v1/purchases/' + purchase['id'] + '/attachments').json()['items']
+    response = client.delete('/api/v1/attachments/' + photo['id'], params={
+        'operation_id': str(uuid4()), 'actor_id': actor, 'client_time': original['client_time'],
+        'expected_revision': photo['revision'],
+    })
+    assert response.status_code == 200, response.text
+
+    repeat = confirmation(client, users, ready(client, users, settings))
+    warning = client.post('/api/v1/operations', json=repeat)
+    assert warning.json()['error']['details']['purchase_ids'] == [purchase['id']]
+    repeat['data']['purchase']['merchant'] = None
+    saved = client.post('/api/v1/operations', json=repeat)
+    assert saved.status_code == 200, saved.text
+
+
 def test_upload_replay_bad_images_and_cancel(client,users,settings):
     identifier=str(uuid4());r=scan(client,users[0]['id'],identifier)
     assert scan(client,users[0]['id'],identifier).json()==r.json()
@@ -168,6 +225,30 @@ def test_uncertain_receipt_boundary_fails_without_purchase(client, users, settin
     assert not client.get('/api/v1/purchases').json()['items']
 
 
+def test_release_includes_working_receipt_reader():
+    from pigpen.receipt_worker import ROOT, extract
+    tools = ROOT / 'tools'
+    required = ('receipt_ocr.py', 'receipt_image.py', 'receipt_logo.py', 'receipt_motion.py',
+                'receipt_tip_fields.py', 'receipt-models.json')
+    missing = [name for name in required if not (tools / name).is_file()]
+    assert not missing, f'Missing receipt reader files in release: {missing}'
+    if not (ROOT / 'backend/.ocr-venv').exists():
+        pytest.skip('Local OCR environment is not provisioned')
+    photo = tools / 'fixtures/receipt-photos/tips/longboards.jpg'
+    if not photo.is_file():
+        pytest.skip('Local receipt photograph is unavailable')
+    result = extract(photo)
+    assert result['amount_minor'] == 4431
+
+
+def test_ocr_unreadable_text_is_a_controlled_failure(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from pigpen import receipt_worker
+    monkeypatch.setattr(receipt_worker.subprocess, 'run', lambda *a, **k: SimpleNamespace(returncode=0, stdout='{"error":"receipt_text"}'))
+    with pytest.raises(RuntimeError):
+        receipt_worker.extract(tmp_path / 'unused.jpg')
+
+
 def test_other_receipt_requires_explanation_and_preserves_it(client,users,settings):
     from pigpen.category_months import OTHER_CATEGORY_ID
     row=ready(client,users,settings)
@@ -182,3 +263,67 @@ def test_other_receipt_requires_explanation_and_preserves_it(client,users,settin
     purchase=next(p for p in client.get('/api/v1/purchases').json()['items'] if p['category_id']==OTHER_CATEGORY_ID)
     assert purchase['category_explanation']=='A one-off permit'
     assert client.post('/api/v1/operations',json=op).json()==saved.json()
+
+
+def test_upload_validates_image_once_and_keeps_stored_bytes(client, users, settings, monkeypatch):
+    from unittest.mock import Mock
+    from pigpen import attachments
+    verify = Mock(wraps=attachments.validate_image)
+    monkeypatch.setattr(attachments, 'validate_image', verify)
+    response = scan(client, users[0]['id'])
+    assert response.status_code == 202
+    verify.assert_called_once()
+    assert client.get('/api/v1/receipt-scans/' + response.json()['id'] + '/content').content == png()
+
+
+def test_worker_is_notified_after_upload_and_retry(client, users, settings):
+    wake = client.app.state.receipt_wake
+    actor = users[0]['id']
+    assert not wake.is_set()
+    job = scan(client, actor).json()
+    assert wake.is_set()
+    wake.clear()
+    assert process_once(Database(settings), lambda path: 1 / 0)
+    failed = client.get('/api/v1/receipt-scans/' + job['id']).json()
+    assert failed['status'] == 'failed'
+    submit(client, 'receipt.retry', dict(expected_revision=failed['revision']), actor, job['id'])
+    assert wake.is_set()
+    assert client.get('/api/v1/receipt-scans/' + job['id']).json()['status'] == 'queued'
+
+
+def test_scan_diagnostics_stay_on_server_including_legacy_replays(client, users, settings):
+    actor = users[0]['id']
+    row = ready(client, users, settings)
+    db = Database(settings)
+    scan_id = row['id']
+
+    def stored():
+        with db.transaction() as c:
+            return c.execute(select(s.receipt_scans.c.suggestions).where(
+                s.receipt_scans.c.id == scan_id)).scalar_one()
+
+    original = stored()
+    assert original['parser_version'] and original['evidence']['decisions']['rows']
+    review = {key: original[key] for key in (
+        'item', 'merchant', 'amount_minor', 'transaction_date', 'description', 'line_items', 'warnings')}
+    assert row['suggestions'] == review
+    assert scan(client, actor, scan_id).json()['suggestions'] == review
+    drafts = client.get('/api/v1/receipt-scans', params={'actor_id': actor}).json()['items']
+    assert drafts == [row]
+    stale = operation('receipt.cancel', {'expected_revision': row['revision']-1}, actor, scan_id)
+    conflict = client.post('/api/v1/operations', json=stale)
+    assert conflict.status_code == 409 and conflict.json()['error']['details'] == row
+
+    client.post('/api/v1/operations', json=confirmation(client, users, row)).raise_for_status()
+    confirmed = client.get('/api/v1/receipt-scans/' + scan_id).json()
+    assert confirmed['suggestions'] == review
+    op = operation('receipt.retention', {'expected_revision': confirmed['revision'],
+                   'keep_indefinitely': True}, actor, scan_id)
+    response = client.post('/api/v1/operations', json=op).json()
+    assert response['result']['suggestions'] == review
+    # Simulate an outcome persisted before evidence was restricted to the backend.
+    legacy = {**response, 'result': {**response['result'], 'suggestions': original}}
+    with db.transaction(write=True) as c:
+        c.execute(update(s.operations).where(s.operations.c.id == op['operation_id']).values(outcome=legacy))
+    assert client.post('/api/v1/operations', json=op).json() == response
+    assert stored() == original

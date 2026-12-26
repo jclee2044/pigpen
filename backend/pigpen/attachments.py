@@ -42,9 +42,9 @@ def image_metadata(data, media_type, filename):
     return dict(storage_key=digest+extension,filename=filename,media_type=media,byte_size=len(data),checksum=digest)
 
 
-def store_image(settings,data,media_type,filename):
-    media,extension=validate_image(data,media_type)
-    digest=sha256(data).hexdigest();key=digest+extension
+def store_image(settings, data, metadata):
+    """Publish bytes already checked by image_metadata, never client-supplied paths."""
+    key, digest = metadata['storage_key'], metadata['checksum']
     settings.uploads_dir.mkdir(mode=0o700,parents=True,exist_ok=True)
     path=settings.uploads_dir/key
     # Publish only a complete, flushed immutable object. A crash during upload
@@ -69,9 +69,6 @@ def store_image(settings,data,media_type,filename):
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
-    filename=Path((filename or 'image').replace('\\','/')).name
-    filename=''.join(x for x in filename if x.isprintable())[:200] or 'image'+extension
-    return dict(storage_key=key,filename=filename,media_type=media,byte_size=len(data),checksum=digest)
 
 
 def attachment_path(settings,record):
