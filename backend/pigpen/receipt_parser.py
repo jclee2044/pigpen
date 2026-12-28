@@ -4,7 +4,7 @@ import re
 from datetime import datetime, date
 from decimal import Decimal
 
-PARSER_VERSION = '36'
+PARSER_VERSION = '37'
 CARD_CONFLICT = re.compile(r'\b(?:tip|gratuity|total|refund|return|void|reversal|declined|pre[- ]?auth(?:orization)?|cashback)\b', re.I)
 PROMOTION = re.compile(r'^[\s*#-]*y?ou\s+(?:saved|earned)\b[\s:!$-]*(?=\d|\.\d|$)', re.I)
 # The orientation classifier can flip a narrow range independently of the
@@ -59,6 +59,8 @@ def money(text):
 
 
 def receipt_dates(text):
+    if re.search(r'\breturns?\b.*\b(?:pol[i1l]cy|thru|through|by|until)\b', text, re.I):
+        return []
     values=[]
     # This USD parser uses US month/day ordering and 2000–2099 for two-digit years.
     patterns=[(r'\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b',(1,2,3)),
@@ -69,7 +71,8 @@ def receipt_dates(text):
             try: values.append(date(y+2000 if y<100 else y,mo,d).isoformat())
             except ValueError: pass
     for pattern,formats in [(r'\b\d{1,2}-[A-Za-z]{3}-20\d{2}\b',['%d-%b-%Y']),
-                            (r'\b[A-Za-z]{3}\s+\d{1,2},?\s+20\d{2}\b',['%b %d %Y','%b %d, %Y']),
+                            (r'\b[A-Za-z]{3,9}\s+\d{1,2},?\s+20\d{2}\b',
+                             ['%b %d %Y','%b %d, %Y','%B %d %Y','%B %d, %Y']),
                             (r'\b[A-Za-z]{3}\.\d{1,2}\s+\d{2}\b',['%b.%d %y'])]:
         for m in re.finditer(pattern,text):
             for fmt in formats:
@@ -552,7 +555,7 @@ def parse_receipt(lines):
         # Some narrow register layouts print tax and total due on one line.
         if (len(prices) == 2 and re.fullmatch(r'(?:sales )?tax[: ]+\$?\d*\.\d{2}\s+total due', label, re.I)):
             label = 'Total Due'
-        if TOTAL.fullmatch(label):
+        if TOTAL.fullmatch(label) or label.casefold() == 'tutal':
             if tip_guide and not totals:
                 record(index, 'tip_guide', value)
                 continue
@@ -660,6 +663,29 @@ def parse_receipt(lines):
                     and all(score>=.9 for _,score,_ in subtotal_evidence))
     values={v for v,score,price_score,_ in totals if v>0 and (score>=.9 or (price_score>=.9 and v in corroborated) or (score>=.85 and v==arithmetic_total and (v in payments or double_checked)))}
     amount=next(iter(values)) if len(values)==1 and all(v in values for v,_,_,_ in totals) else None
+    # A blurred total can disagree with the card row directly below it.
+    # Keep both readings in evidence and require independent confirmation.
+    if len(totals) == 1 and re.match(r'tutal\b', totals[0][3], re.I):
+        printed, score, _, _ = totals[0]
+        i = last_total_index
+        amount = None
+        if (re.fullmatch(r'tutal[: ]+\$?\d+\.\d{2}', totals[0][3], re.I)
+                and len(card_tenders) == 1 and i + 1 < len(lines)
+                and re.fullmatch(r'(visa|mastercard|debit|credit)\s+\$?\d+\.\d{2}', texts[i+1], re.I)
+                and lines[i+1].get('score', 0) >= .9 and set(payments) == set(card_tenders)
+                and not (cash or any(changes) or adjustments or negative_adjustment)
+                and not any(re.search(r'\b(?:void|declined|reversal|cashback)\b', t, re.I) for t in texts)):
+            paid = card_tenders[0]
+            counts = [int(m[1]) for row in lines[:i] if row.get('score', 0) >= .9
+                      and (m := re.fullmatch(r'([1-9]\d{0,3})\s+items?', row['text'].strip(), re.I))]
+            reconciled = (counts == [len(items)] and not (unclear_price or truncated or taxes or subtotals)
+                          and all(d.get('score', 0) >= .9 for d in decisions if 'item_index' in d)
+                          and sum(item['line_total_minor'] for item in items) == paid)
+            if paid > 0 and (printed == paid or (.75 <= score < .9 and reconciled)):
+                amount = paid
+                if printed != paid:
+                    totals.append((paid, lines[i+1]['score'], lines[i+1]['score'], texts[i+1]))
+                    warnings.append('The total was unclear. The card payment matches the items. Verify the charge.')
     # A separately printed balance may corroborate the aggregate of seat totals.
     if amount is None and totals and re.match(r'balance\s+due',totals[-1][3],re.I):
         final=totals[-1][0]

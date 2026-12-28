@@ -525,3 +525,31 @@ def test_negative_adjustments_do_not_create_products_or_guess_net_prices():
                                     'Total $3.29'))
         assert result['description'] == 'Drink — $1.49\nChips — $2.00'
         assert result['amount_minor'] == 329
+
+
+def test_blurred_register_total_and_return_deadline():
+    lines = rows('LOCAL STORE', 'Soap 4.50N', 'Bag .05N', 'Tea 2.10N', '3 ITEMS',
+                 'Survey ID', 'TUTAL 8.85', 'VISA 6.65', 'CHANGE .00',
+                 'Return Pol1cy, thru 02/16/2027', 'DECEMBER 18, 2026 1:37 PM',
+                 'Health Care Eligible Total 4.50')
+    lines[6]['score'] = .86
+    lines[6]['tokens'] = [{'text': '8.85', 'score': .94}]
+    result = parse_receipt(lines)
+    assert result['transaction_date'] == '2026-12-18'
+    assert result['amount_minor'] == 665
+    assert result['description'] == 'Soap — $4.50\nBag — $0.05\nTea — $2.10'
+    assert result['evidence']['total_lines'] == ['TUTAL 8.85', 'VISA 6.65']
+    for index, change in [(4, {'text': '4 ITEMS'}), (1, {'text': 'Soap 5.50N'}),
+                          (6, {'score': .98}), (7, {'score': .7}), (8, {'text': 'Cash 2.20'}),
+                          (8, {'text': 'VISA 2.20'}), (8, {'text': 'DECLINED'})]:
+        variant = lines.copy()
+        variant[index] = {**lines[index], **change}
+        assert parse_receipt(variant)['amount_minor'] is None
+
+
+def test_matching_misread_total_and_card():
+    result = parse_receipt(rows('Soap 4.50N', 'TUTAL 4.50', 'Visa 4.50', 'Return by 02/01/2027'))
+    assert result['amount_minor'] == 450
+    assert result['description'] == 'Soap — $4.50'
+    assert result['transaction_date'] is None
+    assert parse_receipt(rows('TUTAL 4.50'))['amount_minor'] is None

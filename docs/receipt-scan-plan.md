@@ -386,3 +386,7 @@ Parser 35 skips “You earned” messages with a reward amount when building the
 ### Loyalty discounts — December 26, 2026
 
 Parser 36 recognizes a minus sign before the dollar sign and excludes negative adjustments from suggested purchases. For a LOY row immediately after a product or its zero-dollar rewards marker, it uses the printed net price only when the regular price minus the printed discount matches it exactly in cents. The receipt's final total remains the charge. Existing drafts and saved purchases are unchanged. Choose **Retake photo** and select the image again for a new reading.
+
+### Blurred register totals and return dates — December 27, 2026
+
+Parser 37 treats “TUTAL” as a summary row. A matching card payment directly below it confirms the amount. If the row has low confidence and the numbers disagree, the scanner can suggest the card payment with a warning when the printed item count and sum of clear charges agree with it, with no competing payment or adjustment. Check the photo before saving. Full month names are recognized and return policy deadlines are excluded from transaction dates. Existing drafts retain their earlier readings. Choose **Retake photo** and select the image again to refresh them.
