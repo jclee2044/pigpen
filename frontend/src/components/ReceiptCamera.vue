@@ -410,10 +410,10 @@ onUnmounted(()=>{disposed=true;clearInterval(monitor);stop();resetSweep();docume
 </template>
 
 <style scoped>
-.receipt-camera{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--page);color:var(--ink);overflow:hidden;touch-action:none;overscroll-behavior:none}
+.receipt-camera{-webkit-user-select:none;user-select:none;position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--page);color:var(--ink);overflow:hidden;touch-action:none;overscroll-behavior:none}
 .receipt-camera[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
 .receipt-camera input[hidden]{display:none}
-.camera-viewfinder{grid-row:2;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 60px;gap:clamp(4px,1.5vw,12px);padding:10px 8px 4px;background:#282225;min-height:0;overflow:hidden;touch-action:none;user-select:none}
+.camera-viewfinder{grid-row:2;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 60px;gap:clamp(4px,1.5vw,12px);padding:10px 8px 4px;background:#282225;min-height:0;overflow:hidden;touch-action:none}
 .camera-frame,.panorama-viewport{min-width:0;min-height:0;height:100%}
 .panorama-viewport{pointer-events:none}
 .empty-preview{display:grid;place-content:center;justify-items:center;gap:6px;height:min(100%,160px);border:1px dashed #ffffff65;border-radius:6px;color:#f6e9ee;font-size:12px}
@@ -439,7 +439,7 @@ onUnmounted(()=>{disposed=true;clearInterval(monitor);stop();resetSweep();docume
 .camera-controls{grid-row:4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;padding:24px 24px calc(24px + env(safe-area-inset-bottom));background:var(--page);border-top:1px solid var(--line)}
 .library-button{justify-self:start}
 .shutter{grid-column:2;justify-self:center;padding:0;display:grid;place-items:center;width:72px;height:72px;border:3px solid var(--rose);border-radius:50%;background:transparent;cursor:pointer}
-.shutter{touch-action:none;user-select:none;-webkit-touch-callout:none}
+.shutter{touch-action:none;-webkit-touch-callout:none}
 .shutter-hint{font-size:13px;line-height:1.25;text-align:center;justify-self:center;max-width:100px}
 .finish-scan{grid-column:3;padding-inline:6px;min-height:48px}
 .shutter.holding span{width:34px;height:34px;border-radius:8px}

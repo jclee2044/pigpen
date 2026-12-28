@@ -176,7 +176,7 @@ async function applyCrop(photo: File, selection: CropBounds) {
 <template>
   <ReceiptCamera v-if="!original || showingCapture" @close="emit('close')" @photo="acceptPhoto" @manual="manual" />
   <PurchaseForm v-else-if="scan?.status === 'ready'" :receipt="scan" :receipt-preview="preview" @adjust-crop="editing = true" @retake="retake" @close="emit('close')" />
-  <AppDialog v-else centered title="Scan receipt" @close="emit('close')">
+  <AppDialog v-else centered prevent-selection title="Scan receipt" @close="emit('close')">
     <ReceiptPhotoPreview v-if="!busy && (!scan || scan.status === 'failed')" :src="file ?? original" :bounds="bounds" @adjust="editing = true" />
     <p v-if="error" class="notice error" role="alert">{{ error }}</p>
     <template v-if="scan">

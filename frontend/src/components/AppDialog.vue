@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref,onMounted,useId } from 'vue'
 import AppIcon from './AppIcon.vue'
-defineProps<{ title:string; headerTitle?:string; centered?:boolean; small?:boolean; budgetEditor?:boolean; pinnedHeader?:boolean }>()
+defineProps<{ title:string; headerTitle?:string; centered?:boolean; preventSelection?:boolean; small?:boolean; budgetEditor?:boolean; pinnedHeader?:boolean }>()
 const emit=defineEmits<{close:[]}>()
 const titleId=useId()
 const dialog=ref<HTMLDialogElement>()
 onMounted(()=>dialog.value?.showModal())
 </script>
-<template><Teleport to="body"><dialog ref="dialog" :class="{'budget-editor':budgetEditor,'dialog-centered':centered,'dialog-small':small,'dialog-pinned':pinnedHeader}" :aria-labelledby="titleId" @cancel.prevent="emit('close')" @click="e=>{if(e.target===dialog)emit('close')}">
+<template><Teleport to="body"><dialog ref="dialog" :class="{'budget-editor':budgetEditor,'dialog-centered':centered,'dialog-no-selection':preventSelection,'dialog-small':small,'dialog-pinned':pinnedHeader}" :aria-labelledby="titleId" @cancel.prevent="emit('close')" @click="e=>{if(e.target===dialog)emit('close')}">
  <div class="dialog-head" :class="{'dialog-with-actions':$slots.actions}">
   <h2 :id="titleId" :aria-label="headerTitle ? title : undefined">{{headerTitle ?? title}}</h2>
   <div v-if="$slots.actions" class="dialog-actions">
@@ -24,6 +24,7 @@ dialog.budget-editor{width:min(760px,calc(100vw - 20px));padding:20px 22px 4px;s
 .budget-editor .dialog-head{margin-bottom:8px}
 @media(max-width:600px){dialog.budget-editor{padding:12px 12px 2px}}
 .dialog-small{width:min(320px,calc(100% - 32px))}
+.dialog-no-selection{-webkit-user-select:none;user-select:none}
 .dialog-centered{position:fixed;inset:0;margin:auto}
 
 /* Keep the page locked across nested modals and allow long forms to scroll inside. */

@@ -29,6 +29,7 @@ test('photo upload, queue and reading show distinct progress', async ({page,requ
  const progress = page.locator('.receipt-progress')
  const artwork = progress.locator('img')
  await expect(progress).toHaveText('Sending photo…')
+ await expect(page.getByRole('dialog',{name:'Scan receipt'})).toHaveCSS('user-select','none')
  await expect(artwork).toHaveAttribute('src',/receipt-sending.*#active$/)
  await page.emulateMedia({reducedMotion:'reduce'})
  await expect(artwork).toHaveAttribute('src',/receipt-sending[^#]+$/)
@@ -329,6 +330,11 @@ test('camera denial preserves the photo library fallback',async({page,request})=
  await page.getByRole('button',{name:'New purchase',exact:true}).click()
  await page.getByRole('button',{name:'Scan receipt',exact:true}).click()
  await expect(page.getByRole('alert')).toContainText('Camera unavailable')
+ const camera = page.getByRole('dialog',{name:'Scan receipt'})
+ for (const label of ['h2', '.camera-error p', '.shutter-hint', 'output']) {
+  await camera.locator(label).dblclick()
+  expect(await page.evaluate(()=>window.getSelection()?.toString())).toBe('')
+ }
  await expect(page.getByRole('button',{name:'Choose existing photo',exact:true})).toBeEnabled()
  await page.getByLabel('Or choose an image').setInputFiles('tests/fixtures/scan-receipt.png')
  await expect(page.getByAltText('Receipt photo')).toBeVisible({timeout:20000})
