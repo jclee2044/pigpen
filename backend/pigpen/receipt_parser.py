@@ -4,9 +4,9 @@ import re
 from datetime import datetime, date
 from decimal import Decimal
 
-PARSER_VERSION = '34'
+PARSER_VERSION = '35'
 CARD_CONFLICT = re.compile(r'\b(?:tip|gratuity|total|refund|return|void|reversal|declined|pre[- ]?auth(?:orization)?|cashback)\b', re.I)
-SAVED = re.compile(r'^[\s*#-]*y?ou\s+saved\b[\s:!$-]*(?=\d|\.\d|$)', re.I)
+PROMOTION = re.compile(r'^[\s*#-]*y?ou\s+(?:saved|earned)\b[\s:!$-]*(?=\d|\.\d|$)', re.I)
 # The orientation classifier can flip a narrow range independently of the
 # description and charge. Both dollar signs then follow their digits.
 PRICE_RANGE = re.compile(r"\$\s*\d+(?:\.\d{2})?\s*[-–]\s*\$\s*\d+(?:\.\d{2})?"
@@ -287,7 +287,7 @@ def grocery_discounts(lines):
             continue
         product = lines[previous]
         source = product['text'].strip()
-        if (PAY_ROW.match(source) or STORE_COUPON.match(source) or WEIGHT_RATE.fullmatch(source) or SAVED.match(source)
+        if (PAY_ROW.match(source) or STORE_COUPON.match(source) or WEIGHT_RATE.fullmatch(source) or PROMOTION.match(source)
                 or SUMMARY.search(source) or HEADER.search(source) or ADDRESS.search(source)):
             continue
         regular = money(source)
@@ -457,9 +457,9 @@ def parse_receipt(lines):
                 record(index, 'partial_table')
             continue
         confidence = line.get('score', 0)
-        if SAVED.match(text):
+        if PROMOTION.match(text):
             record(index, 'savings', prices[0][1] if prices else None)
-            # A savings message can share a row with a detached price. Only
+            # A promotional message can share a row with a detached price. Only
             # the first amount belongs to the message.
             if last_total_index >= 0:
                 trailing_amounts.extend((index, value) for _, value in prices[1:])

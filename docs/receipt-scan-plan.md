@@ -378,3 +378,7 @@ Parser 33 recognizes “Total with Tip” on restaurant payment slips. When the 
 ## Loyalty numbers beside sale prices — December 26, 2026
 
 Parser 34 handles a loyalty number read between “PRICE YOU PAY” and the net price when the next row says “VIC CUSTOMER”. The printed shelf price minus the coupon must match the printed net price. Existing reviews keep their original suggestions. Choose **Retake photo** and select the same receipt to refresh them.
+
+## Rewards earned — December 26, 2026
+
+Parser 35 skips “You earned” messages with a reward amount when building the suggested item list and description. Existing reviews keep their original suggestions. Choose **Retake photo** and select the same image again to refresh them.

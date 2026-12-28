@@ -496,3 +496,13 @@ def test_damaged_welcome_heading_requires_independent_brand_evidence():
     assert parse_receipt(header)['merchant'] != 'Chick-fil-A'
     assert parse_receipt(header + rows('www.chick-fl-a.com/visit'))['merchant'] == 'Chick-fil-A'
     assert parse_receipt(rows('Other Cafe', 'Total 4.25', 'www.chick-fil-a.com'))['merchant'] == 'Other Cafe'
+
+
+def test_rewards_earned_are_not_purchases():
+    result = parse_receipt(rows(
+        'CLUB STORE', "You earned $0.86 in Sam's Cash today.",
+        'SOAP 3.00 T', 'TEA 2.00 O', 'TOTAL 5.00', 'YOU EARNED: $0.86'))
+    assert result['description'] == 'SOAP — $3.00\nTEA — $2.00'
+    assert len(result['line_items']) == 2
+    assert result['amount_minor'] == 500
+    assert parse_receipt(rows('You Earned It 8.00', 'TOTAL 8.00'))['item'] == 'You Earned It'
