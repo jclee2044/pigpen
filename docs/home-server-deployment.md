@@ -1629,3 +1629,11 @@ Ran git apply --check, git diff --check, diff -qr and .venv/bin/python -m pytest
 ### Register total and date parsing — December 27, 2026
 
 Staged parser 37 from the advisor-category release. Only pigpen/receipt_parser.py and tests/test_receipt_parser.py changed in the backend snapshot. Ran diff -qr, git diff --check, .venv/bin/python -m pytest -q tests (289 passed), and receipt_worker.extract on the supplied photo before and after deployment. Ran backend/.venv/bin/python output/receipt-register/deploy.py and verified service working directories, API process, timers and HTTPS health. While this release is active, use backend/.venv/bin/python output/receipt-register/deploy.py --rollback to restore the retained advisor-category release. No purchase was created. Physical phone testing and rollback were not performed.
+
+### Budget month swipes — December 27, 2026
+
+Deployed frontend `a9d3ba624b83a6f3` from `output/budget-slide/release-source/frontend`, staged on the installed scan-selection source. Retained `3bae959bb8f8dac5` for rollback with `backend/.venv/bin/python output/budget-slide/deploy.py --rollback` while this release is active.
+
+Changed MonthPager.vue, PurchaseSpending.vue, BudgetDonut.vue and BudgetView.vue. Added budget-month.spec.ts and updated ui-design.md. Ran `git diff --check`, `diff -qr` against the release source, frontend `npm run lint:check`, `npm run type-check`, `npm test -- --maxWorkers=3` (121 passed) and `bash output/budget-slide/check.sh` (production build with the existing bundle size warning). Ran `npm --prefix frontend run test:e2e` with the configs under output/budget-slide. The budget month and eight purchase spending cases passed with motion.cjs. The wheel test requires desktop hover and passed with desktop.cjs. Direct picker changes stay immediate after an earlier animation interfered with legend checks.
+
+Ran `backend/.venv/bin/python output/budget-slide/deploy.py` and verified 46 HTTPS files, route fallbacks, health, service and timers. Ran `bash output/budget-slide/smoke.sh` on the staged build and again with the live HTTPS origin, routing API calls to a disposable demo. Budget swipes and arrow navigation passed at 320, 390 and 1280 pixels. Physical iPhone testing and rollback were not performed.

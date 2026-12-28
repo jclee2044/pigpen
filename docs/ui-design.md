@@ -610,3 +610,7 @@ Wish lists appears first, followed by Approvals. Requests still opens to Approva
 Opening Requests now starts on Wish lists. Approvals remains available in the second tab. Links to open requests and approval notifications still open Approvals, and submitting a wish for approval opens the open requests list.
 
 Requests ordering — Newly added wishes appear at the top of the shared list. A newly recorded approval moves its request toward the top of the Approvals list. Existing filters and wish drag controls remain available.
+
+### Budget month swipes — December 27, 2026
+
+Budget and Purchases share month navigation. Swipe left for the next month or right for the previous month. The arrows use the same 280 ms slide, and reduced motion skips it. On Budget, swipe across the center of the donut, the totals or the clear space around the chart. Drags starting on a colored segment or a legend entry still select categories. Budget keeps future planning and direct jumps with the month picker. Purchases still stops at the current month.

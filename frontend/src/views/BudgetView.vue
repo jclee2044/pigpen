@@ -8,7 +8,7 @@ import { monthPlan,monthRevision,OTHER_CATEGORY_ID } from '../lib/categoryMonths
 import { orderCategories } from '../lib/categoryOrder'
 import { amountToPercent,percentToAmount } from '../lib/budgetPercent'
 import { exactMoney,inputMoney,money,parseMoney } from '../lib/money'
-import { shiftMonth } from '../lib/purchaseSpending'
+import MonthPager from '../components/MonthPager.vue'
 import { isBudgetPending } from '../lib/storage'
 import AppDialog from '../components/AppDialog.vue'
 import { useSubmission } from '../lib/submission'
@@ -285,11 +285,14 @@ function changeMonth(event:Event) {
  <p v-if="pendingStatus" class="notice" role="status">{{pendingStatus}}</p>
  <div v-if="error&&!editing" role="alert" class="notice error">{{error}}</div>
  <section class="card budget-overview" aria-label="Monthly budget">
+  <MonthPager v-model:month="shell.month" max-month="9999-12">
+  <template #navigation="{ move, sliding }">
   <div class="budget-month">
-   <button class="icon-button" aria-label="Previous month" :disabled="shell.month==='0001-01'" @click="shell.month=shiftMonth(shell.month,-1)">‹</button>
+   <button class="icon-button" aria-label="Previous month" :disabled="sliding || shell.month==='0001-01'" @click="move(-1)">‹</button>
    <input type="month" aria-label="Budget month" min="0001-01" max="9999-12" :value="shell.month" @change="changeMonth" />
-   <button class="icon-button" aria-label="Next month" :disabled="shell.month==='9999-12'" @click="shell.month=shiftMonth(shell.month,1)">›</button>
+   <button class="icon-button" aria-label="Next month" :disabled="sliding || shell.month==='9999-12'" @click="move(1)">›</button>
   </div>
+  </template>
   <BudgetDonut :rows="orderedRows" :expected="totals.expected" :remaining="totals.remaining" />
   <div v-if="totals.allocated>totals.expected" class="rebalance-link"><button class="button" type="button" :disabled="!canEdit||loadingReview" @click="edit">Rebalance budget</button></div>
   <dl class="budget-metrics">
@@ -301,6 +304,7 @@ function changeMonth(event:Event) {
    <span v-if="totals.netSavings">Remaining includes {{money(totals.netSavings)}} in net savings</span>
    <span v-if="totals.expected>totals.allocated">{{money(totals.expected-totals.allocated)}} in Buffer</span>
   </div>
+  </MonthPager>
  </section>
  <div class="section-heading">
   <h2>Categories</h2>

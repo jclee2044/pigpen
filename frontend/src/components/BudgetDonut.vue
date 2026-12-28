@@ -43,6 +43,8 @@ function startSelection(event:PointerEvent){
  pointerFocus.value=true
  if(dragging!==undefined||!event.isPrimary||event.button!==0)return
  if(!selectAt(event,true)){selectedId.value=null;return}
+ // A drag starting on a segment belongs to the wheel, not the month pager.
+ event.stopPropagation()
  dragging=event.pointerId
  ;(event.currentTarget as SVGSVGElement).setPointerCapture(event.pointerId)
 }
@@ -76,6 +78,7 @@ function startLegendSelection(event:PointerEvent){
  if(legendDragging!==undefined||dragging!==undefined||!event.isPrimary||event.button!==0)return
  legendMoved=false
  if(!selectLegendAt(event))return
+ event.stopPropagation()
  legendDragging=event.pointerId
  legend.value!.setPointerCapture(event.pointerId)
 }
