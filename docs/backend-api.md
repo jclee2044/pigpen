@@ -235,3 +235,15 @@ The request may include `budget_locks`, a list of unique top-level category UUID
 Allocations remain integer cents. A percentage target must match the submitted amount (or computed Buffer) within less than one cent. This accommodates indivisible cents without permitting over-allocation. Invalid targets fail atomically with HTTP 422. The editor splits leftover cents by largest remainder, and shows the chosen rate even if the amount rounds. The existing `percentage_basis_points` on allocations still describes the actual amount. The new target list is part of the category-month snapshot and change stream. Months inherit applicable targets, and removing a category freezes its historical amount in dollars. Migration 0020 adds an empty JSON list without changing prior allocations or locks.
 
 Requests display ordering — The client presents wishes absent from the saved household order newest first, followed by the saved order. Reordering still uses the existing shared endpoint. Approval cards are ordered by the latest of request creation and a positive vote on the current request revision, using existing vote timestamps. No JSON contract changes are needed.
+
+### Advisor conversation history on llm-impl
+
+For the advisor-enabled installation, `POST /api/v1/advisor/ask` and
+`POST /api/voice/sessions` accept up to 16 prior messages (eight exchanges)
+in chronological order. Each history entry has `role` (user or assistant)
+and `content` (1–6000 characters). An assistant entry may carry the optional
+`purchase_id` UUID from a successful save. Omit it on user messages.
+The server checks the current purchase and purchaser before linking back.
+History supplies context only. A saved purchase ends the pending request.
+Corrections point to the existing purchase for manual editing and do not
+return a new save ID. No new conversation storage is introduced.

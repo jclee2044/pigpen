@@ -1577,3 +1577,27 @@ New wishes appear above the saved shared order. A current positive approval move
 Changed `frontend/src/lib/wishlistOrder.ts`, `frontend/src/lib/selectors.ts`, `frontend/src/views/ApprovalsView.vue`, the wish-order unit test, and new approval-order unit and browser tests. Updated the functionality, UI, API and deployment notes. No backend, database, dependency or machine configuration changes.
 
 Ran `npm --prefix frontend test -- --maxWorkers=3` (139 passed), the staged production build and type check, focused Oxlint and ESLint, `git diff --check`, and the focused Playwright test. The first browser run needed a reload after external test-data creation; the corrected run passed. The first staged build lacked the shared assets directory and passed after it was included. Ran `backend/.venv/bin/python output/request-newest/deploy.py` and `node output/request-newest/check-live.cjs`. Deployment verified 46 HTTPS files, route fallbacks, health and active services. Live Chromium checks at 390 and 1280 pixels used a disposable API and confirmed both orderings. Physical iPhone Safari and unrelated full browser suites were not tested.
+
+### Advisor follow-up history — December 26, 2026
+
+Published frontend `3226943c0361bcbf` and backend `output/chat-memory/release-source/backend`.
+Retained frontend `08cce1a8e92d8962` and backend `output/grocery-vic/release-source/backend`.
+While these new releases are active, roll back in order with
+`backend/.venv/bin/python output/chat-memory/frontend.py --rollback` and
+`backend/.venv/bin/python output/chat-memory/backend.py --rollback`.
+
+Staged the running releases under `output/chat-memory/release-source`. The advisor lives on
+`llm-impl`. [The source patch](../deploy/advisor-history.patch) applies to e7a9b18 and
+contains the changes to advisor.py, advisor_purchases.py, test_advisor.py, api/advisor.ts,
+state/advisor.ts, ReviewChat.vue, voiceConnection.ts and advisorHistory.test.ts.
+Verified with a temporary index using git read-tree and git apply --cached --check.
+The branch itself was left unchanged. See [the history contract](backend-api.md#advisor-conversation-history-on-llm-impl).
+
+Ran backend .venv/bin/python -m pytest -q tests (279 passed), frontend npm test -- --maxWorkers=3
+(140 passed), npm run build (type check passed, existing large chunk warning), focused Oxlint
+with --no-ignore and ESLint (the staged directory is ignored by default), and Playwright with
+playwright.advisor.config.ts. Eight browser tests passed first try. The two layout tests passed
+on rerun with the existing llm-impl visibility waits restored. Ran git diff --check and both
+deployment scripts. Verified 46 HTTPS files, routes, service and timers, health and live
+OpenAPI history bounds and purchase ID. Used synthetic records and mocked advisor responses.
+No real provider, physical phone or rollback test was performed.

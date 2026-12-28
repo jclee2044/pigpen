@@ -1,0 +1,386 @@
+diff --git c/backend/pigpen/advisor.py i/backend/pigpen/advisor.py
+index 8a1a4cd..fbfdaca 100644
+--- c/backend/pigpen/advisor.py
++++ i/backend/pigpen/advisor.py
+@@ -22,13 +22,14 @@ from .service import Service
+ 
+ class Turn(Model):
+     role: Literal['user', 'assistant']
++    purchase_id: UUID | None = None
+     content: str = Field(min_length=1, max_length=6000)
+ 
+ 
+ class ChatContext(Model):
+     actor_id: UUID
+     month: str
+-    history: list[Turn] = Field(default_factory=list, max_length=6)
++    history: list[Turn] = Field(default_factory=list, max_length=16)
+     review_month: str | None = Field(default=None, min_length=7, max_length=7)
+     finding_id: str | None = Field(default=None, min_length=1, max_length=40)
+ 
+@@ -107,6 +108,11 @@ fields or treat previous assistant guesses as facts. Ask a short question before
+ exact USD total, date, or category is ambiguous. If asked to record multiple purchases, ask which to record
+ first. A named item or service such as "gas" is enough; the merchant is optional. Copy the item
+ wording from the user's message, omitting words like "purchase" that describe the action.
++If the user says both items belong together, keep both names in one item joined by " and " and
++use the single stated total. Apply spelling corrections only to the name being corrected. For example,
++after "tea and bred" and "Both. It’s bread", use "tea and bread". "Under one entry" is not a category.
++A Recorded confirmation closes that request. For corrections to it, direct the user to edit the saved
++purchase. Never start a second purchase or ask again for its amount or category.
+ Set amount_minor to the exact total in integer US cents and copy the verbatim amount to amount_evidence.
+ The evidence must come from the current user message or a user message in the pending purchase exchange.
+ Include currency symbols and words where the user gave them. If the user has not stated a total, ask for it.
+@@ -205,11 +211,14 @@ class Advisor:
+         if question.turn_id:
+             with self.db.transaction() as conn:
+                 saved = purchases.saved_purchase(conn, question)
+-                if saved:
++                recent = purchases.recent_save(question)
++                if saved or (recent and purchases.CORRECTION.search(question.question)):
+                     month_bounds(question.month)
+                     get(conn, s.users, str(question.actor_id), active=True)
+                     selected_review(conn, question)
+-                    return self.purchase_reply(conn, question, saved)
++                    if saved:
++                        return self.purchase_reply(conn, question, saved)
++                    return purchases.correction_reply(conn, question, recent)
+         with self.provider(question) as client:
+             return self.answer(question, client)
+ 
+@@ -222,6 +231,10 @@ class Advisor:
+         )
+ 
+     def record(self, question, call, today):
++        recent = purchases.recent_save(question)
++        if recent and not purchases.NEW_REQUEST.search(question.question):
++            with self.db.transaction() as conn:
++                return purchases.correction_reply(conn, question, recent)
+         try:
+             args = purchases.RecordPurchase.model_validate_json(call.arguments)
+             purchase = purchases.record_purchase(self.service, question, args, today)
+@@ -237,6 +250,7 @@ class Advisor:
+         except DomainError as error:
+             clarification = {
+                 'purchase_amount': 'What was the exact purchase total in US dollars?',
++                'purchase_pair': 'What two names should I put together on this entry?',
+                 'purchase_item': 'What should I call this purchase?',
+                 'category_unavailable': 'That category is unavailable for the purchase date. Which category should I use instead?',
+                 'category_explanation': 'What explanation should I save with the Other category?',
+@@ -274,7 +288,7 @@ class Advisor:
+                     continue
+                 for purchase in finding['purchases'][:8]:
+                     sources['/purchases?detail=' + purchase['id']] = purchase['item']
+-        messages = [t.model_dump() for t in question.history]
++        messages = [t.model_dump(include={'role', 'content'}) for t in question.history]
+         messages.append({'role': 'user', 'content': json.dumps({'question': question.question, 'budget': initial,
+                                                                'saved_monthly_review': saved_review,
+                                                                **purchase_context})})
+diff --git c/backend/pigpen/advisor_purchases.py i/backend/pigpen/advisor_purchases.py
+index 7a273ad..b1e57d2 100644
+--- c/backend/pigpen/advisor_purchases.py
++++ i/backend/pigpen/advisor_purchases.py
+@@ -39,7 +39,7 @@ SMALL_NUMBERS.update({word: value * 10 for value, word in enumerate(
+ SMALL_NUMBERS['a'] = 1
+ SCALES = {'thousand': 1_000, 'million': 1_000_000, 'billion': 1_000_000_000}
+ CATEGORY_PHRASES = (
+-    re.compile(r'\b(?:under\s+(?:(?:the|a)\s+category\s+(?:(?:called|named)\s+)?)?|'
++    re.compile(r'\b(?:under\s+(?!(?:one|a single|the same)\s+(?:entry|purchase|transaction|record)\b)(?:(?:the|a)\s+category\s+(?:(?:called|named)\s+)?)?|'
+                r'category\s+(?:is|called|named)\s+|classify\s+it\s+as\s+)([^.!?\n]+)', re.IGNORECASE),
+     re.compile(r'\bmake\s+([^.!?\n]+?)\s+the\s+category\b', re.IGNORECASE),
+ )
+@@ -89,13 +89,62 @@ def evidence_minor(text):
+     return dollars * 100 if dollars is not None else None
+ 
+ 
++CORRECTION = re.compile(
++    r"\b(?:it should (?:be|include)|i meant|i told you|you forgot|you missed|"
++    r"under (?:the same|one|a single) (?:entry|transaction|purchase)|"
++    r"(?:edit|change|correct|rename|update|fix) (?:that|it|the purchase|the item))\b", re.I)
++NEW_REQUEST = re.compile(r"\b(?:log|record|add|save|bought|spent|paid|purchased|another|new purchase)\b", re.I)
++
++
++def starts_purchase(text):
++    return bool(NEW_REQUEST.search(text) and not CORRECTION.search(text))
++
++
++def recent_save(question):
++    """Find the last save in this conversation, ending at a fresh purchase request."""
++    for turn in reversed(question.history):
++        if turn.role == 'assistant':
++            if turn.purchase_id or turn.content.startswith('Recorded “'):
++                return turn
++        elif starts_purchase(turn.content):
++            break
++    return None
++
++
++def correction_reply(conn, question, turn):
++    # Client history is untrusted. Only link to this profile's live record.
++    row = conn.execute(select(s.purchases).where(
++        s.purchases.c.id == str(turn.purchase_id),
++        s.purchases.c.purchaser_id == str(question.actor_id),
++        ~s.purchases.c.deleted,
++    )).mappings().first()
++    answer = 'I can’t edit a saved purchase here. Open Purchases to check the existing entry.'
++    sources = [{'label': 'View purchases', 'path': '/purchases'}]
++    if row:
++        summary = purchase_answer(conn, row).removeprefix('Recorded ')
++        answer = (f'You already have {summary} Open this purchase to edit it. '
++                  'I haven’t changed it or added another entry.')
++        sources = [{'label': row['item'], 'path': '/purchases?detail=' + row['id']}]
++    return dict(answer=answer, month=question.month, as_of=datetime.now(UTC).isoformat(),
++                checks=[], sources=sources)
++
++
++def logging_request(text):
++    return re.search(r'\b(?:log|record)\b', text, re.I) and starts_purchase(text)
++
++
+ def user_details(question):
+     details = [question.question]
++    # Longer chat context must not let a new logging request reuse an old total.
++    if logging_request(question.question):
++        return details
+     for turn in reversed(question.history):
+-        if turn.role == 'assistant' and '?' not in turn.content:
++        if turn.role == 'assistant' and (turn.purchase_id or '?' not in turn.content or turn.content.startswith('Recorded “')):
+             break
+         if turn.role == 'user':
+             details.append(turn.content)
++            if logging_request(turn.content):
++                break
+     return details
+ 
+ 
+@@ -105,10 +154,21 @@ def verify_details(details, args):
+     if evidence_minor(args.amount_evidence) != args.amount_minor or not any(
+             re.search(amount_pattern, detail, re.IGNORECASE) for detail in details):
+         raise DomainError('purchase_amount', 'The total needs clarification.')
+-    item = re.escape(args.item)
+-    if args.item.casefold() in {'item', 'purchase', 'a purchase', 'it', 'something'} or not any(
+-            re.search(rf'(?<!\w){item}(?!\w)', detail, re.IGNORECASE) for detail in details):
+-        raise DomainError('purchase_item', 'The purchase name needs clarification.')
++
++    if any(re.match(r'^both\b', detail, re.I) for detail in details) and not re.search(
++            r'\s+(?:and|&)\s+|,', args.item, re.I):
++        raise DomainError('purchase_pair', 'Both items need names.')
++
++    def supplied(name):
++        return name.casefold() not in {'item', 'purchase', 'a purchase', 'it', 'something'} and any(
++            re.search(rf'(?<!\w){re.escape(name)}(?!\w)', detail, re.IGNORECASE) for detail in details)
++
++    # A correction can supply the second name in a later user turn.
++    if not supplied(args.item):
++        parts = re.split(r'\s+(?:and|&)\s+', args.item, flags=re.I)
++        if len(parts) != 2 or not all(map(supplied, parts)) or not any(
++                re.search(r'\b(?:both|together|one entry)\b', detail, re.I) for detail in details):
++            raise DomainError('purchase_item', 'The purchase name needs clarification.')
+ 
+ 
+ def explicit_category(details, requested):
+diff --git c/backend/tests/test_advisor.py i/backend/tests/test_advisor.py
+index 3043038..029d0fd 100644
+--- c/backend/tests/test_advisor.py
++++ i/backend/tests/test_advisor.py
+@@ -204,3 +204,85 @@ def test_purchase_lookups_use_current_description_and_exclude_deleted_records(cl
+     with database.transaction() as conn:
+         assert 'purchase' not in purchase_detail(conn, item['id'])
+         assert purchase_search(conn, '2026-01', 'WILDFLOWER')['match_count'] == 0
++
++
++def test_combined_purchase_and_correction_after_save(client, users, monkeypatch):
++    actor = users[0]['id']
++    other = next(c['id'] for c in client.get('/api/v1/categories').json()['items'] if c['name'] == 'Other')
++    amount = 'forty-seven dollars and eighty-seven cents'
++    calls = []
++
++    def respond(body):
++        calls.append(body)
++        assert all('purchase_id' not in entry for entry in body['input'])
++        return purchase_call(other, item='tea and bread', amount_minor=4787, amount_evidence=amount,
++                             merchant='Market', requested_category='Other', category_explanation='Shared meal')
++
++    respond_to_advisor(monkeypatch, respond)
++    path = '/api/v1/advisor/ask'
++    history = []
++
++    def pair(user, answer, **metadata):
++        history.extend([dict(role='user', content=user), dict(role='assistant', content=answer, **metadata)])
++
++    def ask(question, profile=actor):
++        reply = client.post(path, json=dict(actor_id=profile, month='2026-12', question=question,
++                                            turn_id=str(uuid4()), history=history))
++        assert reply.status_code == 200, reply.text
++        return reply.json()
++
++    pair(f'Log tea and bred at Market for {amount}', 'Which item?')
++    pair('Both. It’s bread.', 'Which category?')
++    pair('Under one entry.', 'What category should I use?')
++    pair('Other', 'Why Other?')
++    result = ask('Shared meal')
++    pair('Shared meal', result['answer'], purchase_id=result['purchase_id'])
++    assert len(calls[0]['input']) == 9
++    assert 'tea and bread' in result['answer']
++    question = 'Well, it should be both the tea and bread under one entry.'
++    correction = ask(question)
++    assert 'purchase_id' not in correction and correction['sources'] == result['sources']
++    assert '$47.87' in correction['answer'] and 'Other' in correction['answer']
++    assert result['purchase_id'] not in str(ask(question, users[1]['id']))
++    assert len(calls) == 1
++    pair(question, correction['answer'])
++    assert ask('I told you already')['sources'] == result['sources']
++    assert ask('47.87')['sources'] == result['sources']
++    assert len(calls) == 2
++    purchase, = client.get('/api/v1/sync/snapshot').json()['records']['purchases']
++    assert purchase['merchant'] == 'Market' and purchase['amount_minor'] == 4787
++    assert purchase['category_explanation'] == 'Shared meal'
++    assert 'purchase_id' in ask(f'Log another tea and bread for {amount} under Other')
++
++
++def test_combined_item_requires_evidence_for_both_names(client, users, monkeypatch):
++    category = food(client)['id']
++    respond_to_advisor(monkeypatch, lambda body: purchase_call(category, item='tea and bread'))
++    payload = dict(actor_id=users[0]['id'], month='2026-12', question='Both under one entry',
++                   turn_id=str(uuid4()), history=[dict(role='user', content='Log tea for $35'),
++                                                dict(role='assistant', content='Tea and bread?')])
++    reply = client.post('/api/v1/advisor/ask', json=payload)
++    assert reply.json()['answer'] == 'What should I call this purchase?'
++    assert not client.get('/api/v1/sync/snapshot').json()['records']['purchases']
++
++
++def test_both_does_not_silently_drop_an_item(client, users, monkeypatch):
++    category = food(client)['id']
++    respond_to_advisor(monkeypatch, lambda body: purchase_call(category, item='bread'))
++    payload = dict(actor_id=users[0]['id'], month='2026-12', question='Both. It’s bread.',
++                   turn_id=str(uuid4()), history=[dict(role='user', content='Log tea and bred for $35'),
++                                                dict(role='assistant', content='Which item?')])
++    reply = client.post('/api/v1/advisor/ask', json=payload)
++    assert 'two names' in reply.json()['answer']
++    assert not client.get('/api/v1/sync/snapshot').json()['records']['purchases']
++
++
++def test_new_request_cannot_borrow_previous_total(client, users, monkeypatch):
++    category = food(client)['id']
++    respond_to_advisor(monkeypatch, lambda body: purchase_call(category))
++    payload = dict(actor_id=users[0]['id'], month='2026-12', question='Log gas',
++                   turn_id=str(uuid4()), history=[dict(role='user', content='Log tea for $35'),
++                                                dict(role='assistant', content='Which category?')])
++    reply = client.post('/api/v1/advisor/ask', json=payload)
++    assert 'exact purchase total' in reply.json()['answer']
++    assert not client.get('/api/v1/sync/snapshot').json()['records']['purchases']
+diff --git c/frontend/src/api/advisor.ts i/frontend/src/api/advisor.ts
+index 15748f5..b90a11c 100644
+--- c/frontend/src/api/advisor.ts
++++ i/frontend/src/api/advisor.ts
+@@ -3,7 +3,16 @@ import { apiRequest, request } from './client'
+ export interface Source { label: string; path: string }
+ export interface Answer { answer: string; as_of: string; month: string; sources: Source[]; checks?: string[]; purchase_id?: string }
+ export interface Exchange extends Answer { started: number; elapsedMs: number; question: string }
+-export interface Turn { role: 'user' | 'assistant'; content: string }
++export interface Turn { role: 'user' | 'assistant'; content: string; purchase_id?: string }
++export const historyExchanges = 8
++
++export function exchangeTurns(exchange: Exchange, question = exchange.question): Turn[] {
++  return [
++    { role: 'user', content: question },
++    { role: 'assistant', content: exchange.answer.slice(0, 6000),
++      ...(exchange.purchase_id && { purchase_id: exchange.purchase_id }) },
++  ]
++}
+ export interface Insights { enabled: boolean; dictation_enabled?: boolean; month: string; as_of: string; insights: string[] }
+ 
+ export function getInsights(month: string) {
+diff --git c/frontend/src/components/ReviewChat.vue i/frontend/src/components/ReviewChat.vue
+index 6544e83..4f2e8a0 100644
+--- c/frontend/src/components/ReviewChat.vue
++++ i/frontend/src/components/ReviewChat.vue
+@@ -1,6 +1,6 @@
+ <script setup lang="ts">
+ import { computed, onUnmounted, ref, watch } from 'vue'
+-import { createAdvisorSender, type Exchange, type Turn } from '../api/advisor'
++import { createAdvisorSender, exchangeTurns, historyExchanges, type Exchange } from '../api/advisor'
+ import type { Finding, Review } from '../api/reviews'
+ import { syncAdvisorPurchase } from '../state/advisor'
+ import { state } from '../state/household'
+@@ -21,10 +21,7 @@ const chatContext = computed(() => ({
+   actor_id: state.selectedId,
+   month: props.review.month,
+   review: { review_month: props.review.month, finding_id: props.finding?.id ?? null },
+-  history: messages.value.slice(-3).flatMap<Turn>(m => [
+-    { role: 'user', content: m.context + ': ' + m.question },
+-    { role: 'assistant', content: m.answer.slice(0, 6000) },
+-  ]),
++  history: messages.value.slice(-historyExchanges).flatMap(m => exchangeTurns(m, m.context + ': ' + m.question)),
+ }))
+ const frame=ref<HTMLElement>()
+ const { focusComposer, blurComposer, rememberViewport, startTouch, moveTouch, cancelTouch, endTouch, focusInput } =
+diff --git c/frontend/src/lib/voiceConnection.ts i/frontend/src/lib/voiceConnection.ts
+index 21b606e..664cac0 100644
+--- c/frontend/src/lib/voiceConnection.ts
++++ i/frontend/src/lib/voiceConnection.ts
+@@ -1,4 +1,4 @@
+-import { createAdvisorSender, startVoice, type ChatContext, type Source, type Turn } from '../api/advisor'
++import { createAdvisorSender, exchangeTurns, historyExchanges, startVoice, type ChatContext, type Source, type Turn } from '../api/advisor'
+ import { microphone } from './microphone'
+ import { dollarSpeech, voiceMoney } from './voiceMoney'
+ 
+@@ -86,11 +86,11 @@ export function voiceConnection(context: ChatContext, audio: HTMLAudioElement, h
+       if (item.name !== 'ask_advisor') throw new Error()
+       const question: unknown = JSON.parse(item.arguments)?.question
+       if (typeof question !== 'string' || !question.trim() || question.length > 2000) throw new Error()
+-      const reply = await send({ ...context, history: turns.slice(-6) }, question, tasks.signal)
++      const reply = await send({ ...context, history: turns.slice(-2 * historyExchanges) }, question, tasks.signal)
+       if (reply.purchase_id) handlers.purchaseSaved()
+       if (tasks.signal.aborted) return
+       const answer = voiceMoney(reply.answer.trim())
+-      turns.push({ role: 'user', content: question }, { role: 'assistant', content: answer.slice(0, 6000) })
++      turns.push(...exchangeTurns(reply))
+       output = { answer, read_aloud: dollarSpeech(answer) }
+       handlers.line({
+         speaker: 'PigPen lookup', text: answer, elapsedMs: reply.elapsedMs,
+diff --git c/frontend/src/state/advisor.ts i/frontend/src/state/advisor.ts
+index 453946b..98ea4f9 100644
+--- c/frontend/src/state/advisor.ts
++++ i/frontend/src/state/advisor.ts
+@@ -1,5 +1,5 @@
+ import { ref, watch } from 'vue'
+-import { createAdvisorSender, type Exchange, type Turn } from '../api/advisor'
++import { createAdvisorSender, exchangeTurns, historyExchanges, type Exchange, type Turn } from '../api/advisor'
+ import { pullChanges, state } from './household'
+ import { shell } from './shell'
+ 
+@@ -20,9 +20,7 @@ export function clearConversation() {
+ watch([() => state.selectedId, () => shell.month], clearConversation, { flush: 'sync' })
+ 
+ export function advisorHistory(): Turn[] {
+-  return exchanges.value.slice(-3).flatMap(e => [
+-    { role: 'user', content: e.question }, { role: 'assistant', content: e.answer.slice(0, 6000) },
+-  ])
++  return exchanges.value.slice(-historyExchanges).flatMap(e => exchangeTurns(e))
+ }
+ 
+ export function syncAdvisorPurchase() {
+diff --git c/frontend/tests/unit/advisorHistory.test.ts i/frontend/tests/unit/advisorHistory.test.ts
+new file mode 100644
+index 0000000..0a9169d
+--- /dev/null
++++ i/frontend/tests/unit/advisorHistory.test.ts
+@@ -0,0 +1,18 @@
++import { expect, it } from 'vitest'
++import { advisorHistory, clearConversation, exchanges } from '../../src/state/advisor'
++
++it('keeps eight complete exchanges and attaches saved IDs only to their answers', () => {
++  exchanges.value = Array.from({ length: 9 }, (_, i) => ({
++    question: 'question ' + i, answer: 'answer ' + i, started: i, elapsedMs: 1,
++    month: '2026-12', as_of: '', sources: [], purchase_id: i === 2 ? 'saved' : undefined,
++  }))
++  const history = advisorHistory()
++  clearConversation()
++  expect(history).toHaveLength(16)
++  expect(history[0]?.content).toBe('question 1')
++  expect(history.at(-1)?.content).toBe('answer 8')
++  expect(history.filter(t => t.purchase_id)).toEqual([
++    { role: 'assistant', content: 'answer 2', purchase_id: 'saved' },
++  ])
++  expect(advisorHistory()).toEqual([])
++})
