@@ -415,3 +415,13 @@ test('swipe reveals delete, confirmation can cancel, and failed deletion retries
  await expect(page.getByRole('button',{name:'Swipe card',exact:true})).toHaveCount(0)
  expect((await (await request.get('/api/v1/purchases?month=2025-09')).json()).items.some((p:Purchase)=>p.id===purchase.id)).toBe(false)
 })
+
+test('camera roll converts a browser-readable attachment with a HEIC label', async ({page, request}) => {
+ await setup(page,request,'Library attachment')
+ await page.getByRole('button',{name:'Library attachment',exact:true}).getByText('$12.34',{exact:true}).tap()
+ const picker = page.getByLabel('Attach receipt or bank screenshot')
+ await expect(picker).toHaveAttribute('accept', /image\/heif/)
+ await picker.setInputFiles({ name:'IMG_1234.HEIC', mimeType:'image/heic', buffer:readFileSync('tests/fixtures/receipt.png') })
+ await page.getByRole('button',{name:'Upload image',exact:true}).click()
+ await expect(page.getByRole('img',{name:'IMG_1234.png',exact:true})).toBeVisible()
+})

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { uploadPhoto } from '../api/photoUpload'
 import { computed, ref, shallowRef, onUnmounted, watch } from 'vue'
 import { getScan, uploadScan, type ReceiptScan } from '../api/receipts'
 import { activeUser, state, mutate, message, PendingSubmissionError } from '../state/household'
@@ -84,10 +85,16 @@ function retake() {
 async function upload() {
   if (!file.value || busy.value) return
   if (!state.online) { error.value = 'Reconnect to scan, then retry.'; return }
-  if (file.value.size > 10 * 1024 * 1024) { error.value = 'Choose a JPEG, PNG or WebP up to 10 MiB.'; return }
   busy.value = true
   error.value = ''
-  try { scan.value = await uploadScan(file.value, actor, id, time); await poll() }
+  try {
+    scan.value = await uploadPhoto(file.value, async photo => {
+      if (disposed || activeUser.value?.id !== actor) throw new Error('Scan closed.')
+      file.value = photo
+      return uploadScan(photo, actor, id, time)
+    })
+    await poll()
+  }
   catch (e) { error.value = message(e) }
   finally { busy.value = false }
 }

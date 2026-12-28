@@ -1601,3 +1601,11 @@ on rerun with the existing llm-impl visibility waits restored. Ran git diff --ch
 deployment scripts. Verified 46 HTTPS files, routes, service and timers, health and live
 OpenAPI history bounds and purchase ID. Used synthetic records and mocked advisor responses.
 No real provider, physical phone or rollback test was performed.
+
+### Camera roll uploads — December 26, 2026
+
+Published frontend `4d1c6afc47b47b2b` over `3226943c0361bcbf`. While active, `backend/.venv/bin/python output/roll/deploy.py --rollback` restores and verifies the previous version. No server contract or dependency changes.
+
+Updated ReceiptCamera.vue, ReceiptScanDialog.vue and PurchaseDetail.vue. New lib/libraryPhoto.ts and api/photoUpload.ts use the device decoder and existing crop encoder for HEIC/HEIF, unknown types, files over 10 MiB and photos rejected with image_format. Standard accepted images retain their bytes. A network retry reuses the submitted file and operation ID. Devices unable to decode a photo offer guidance to use a screenshot or JPEG. Added camera roll cases to receipt-scan.spec.ts and purchase-interactions.spec.ts.
+
+Ran git diff --check, focused Oxlint and ESLint, npm --prefix frontend run type-check and npm --prefix frontend test -- --maxWorkers=3 (121 passed). Ran bash output/roll/build.sh (existing Vite chunk warning). The checkout's Home heading differs from the installed app, so the first browser run failed during setup. Used the matching release test helper and ran Playwright with output/roll/test.cjs. Four tests passed, including OCR and attachment review. Rebuilt on the intervening chat release, compared src with diff -qr and reran both camera roll tests successfully. Ran backend/.venv/bin/python output/roll/deploy.py and bash output/roll/check.sh with the live origin. Verified 46 HTTPS files, routes, health, service and timers. Mobile Chromium used a disposable API for the supplied JPEG with a HEIC label and read the correct total. Physical iPhone selection, actual HEIC decoding and rollback remain unverified.

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { photoTypes } from '../lib/libraryPhoto'
 import { computed,onMounted,onUnmounted,ref,watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { drawPaper, findReceiptPhoto, paperSection, straightenPhoto, uprightPaper } from '../lib/receiptPaper'
@@ -403,7 +404,7 @@ onUnmounted(()=>{disposed=true;clearInterval(monitor);stop();resetSweep();docume
     <span id="shutter-hint" class="shutter-hint" :class="{ 'sr-only': sectionCount && !holding }">{{ holding ? 'Release to finish' : sectionCount ? 'Hold to continue' : 'Hold to scan a long receipt' }}</span>
     <button v-if="sectionCount && !holding" class="button primary finish-scan" type="button" :disabled="capturing" @click="finishSweep">Finish scan</button>
    </div>
-   <input ref="library" hidden type="file" aria-label="Or choose an image" accept="image/jpeg,image/png,image/webp" @change="select" @cancel.stop="pickerCanceled" />
+   <input ref="library" hidden type="file" aria-label="Or choose an image" :accept="photoTypes" @change="select" @cancel.stop="pickerCanceled" />
   </dialog>
  </Teleport>
 </template>

@@ -1,5 +1,5 @@
 import { expectStoredPhoto, fitCameraFixture, photoSample } from './receiptPhoto'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { test,expect } from '@playwright/test'
 import { seed,command } from './helpers'
 import type { Snapshot } from '../../src/api/models'
@@ -729,4 +729,20 @@ test('the live pane limits both the long scan preview and the captured JPEG', as
   expect(captured.width).toBe(Math.round(960 * ratio))
   expect(captured.red).toBe(0)
   expect(captured.ink).toBeGreaterThan(1000)
+})
+
+test('camera roll recovers from a mismatched image type before OCR', async ({page, request}) => {
+ await seed(page, request, 'Library scan tester')
+ await page.goto('/purchases')
+ await page.getByRole('button', {name:'New purchase', exact:true}).click()
+ await page.getByRole('button', {name:'Scan receipt', exact:true}).click()
+ const picker = page.getByLabel('Or choose an image')
+ await expect(picker).toHaveAttribute('accept', /image\/heic/)
+ const statuses: number[] = []
+ page.on('response', response => {
+  if (response.request().method() === 'POST' && response.url().endsWith('/receipt-scans')) statuses.push(response.status())
+ })
+ await picker.setInputFiles({name:'IMG_1234.jpg', mimeType:'image/jpeg', buffer:readFileSync('tests/fixtures/scan-receipt.png')})
+ await expect(page.getByLabel('Amount ($)', {exact:true})).toHaveValue('7.95', {timeout:25000})
+ expect(statuses).toEqual([422, 202])
 })

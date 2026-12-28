@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { photoTypes } from '../lib/libraryPhoto'
+import { uploadPhoto } from '../api/photoUpload'
 import { computed, ref, useId } from 'vue'
 import AppDialog from './AppDialog.vue'
 import AppIcon from './AppIcon.vue'
@@ -69,11 +71,6 @@ function choose(event: Event) {
   if (!actor) return
   const files = Array.from(input.files ?? [])
   pending.value = []
-  if (files.some(file => file.size > 10 * 1024 * 1024)) {
-    attachmentError.value = 'Choose images up to 10 MiB each.'
-    input.value = ''
-    return
-  }
   pending.value = files.map(file => ({ file, form: prepareAttachment(file, actor.id) }))
 }
 
@@ -82,8 +79,12 @@ async function upload() {
   uploading.value = true
   attachmentError.value = ''
   try {
-    for (const { form } of pending.value.slice()) {
-      await uploadAttachment(props.purchase.id, form)
+    for (const item of pending.value.slice()) {
+      await uploadPhoto(item.file, photo => {
+        item.file = photo
+        item.form.set('file', photo)
+        return uploadAttachment(props.purchase.id, item.form)
+      })
       await pullChanges()
       pending.value.shift()
     }
@@ -158,7 +159,7 @@ async function deleteImage(image: Attachment) {
           <h3 :id="attachmentsHeading">Attachments</h3>
           <label class="attachment-picker icon-button" title="Add attachments">
             <AppIcon name="paperclip" />
-            <input ref="uploadInput" type="file" multiple accept="image/png,image/jpeg,image/webp"
+            <input ref="uploadInput" type="file" multiple :accept="photoTypes"
               aria-label="Attach receipt or bank screenshot" :disabled="!state.online || uploading" @change="choose" />
           </label>
         </div>
