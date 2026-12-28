@@ -506,3 +506,22 @@ def test_rewards_earned_are_not_purchases():
     assert len(result['line_items']) == 2
     assert result['amount_minor'] == 500
     assert parse_receipt(rows('You Earned It 8.00', 'TOTAL 8.00'))['item'] == 'You Earned It'
+
+
+def test_loyalty_discount_uses_verified_net_price_once():
+    for discount in ('-$0.20', '− $ 0.20', '$-0.20', '-0.20'):
+        result = parse_receipt(rows('LOCAL MART', 'Frozen Drink $1.49', 'My Rewardz $0.00',
+                                    f'LOY DRINK 1.29 {discount}', 'Sub. Total: $1.29',
+                                    'Tax: $0.08', 'Total: $1.37', 'Discount Total: -$0.20'))
+        assert result['amount_minor'] == 137
+        assert result['item'] == 'Frozen Drink'
+        assert result['description'] == 'Frozen Drink — $1.29'
+        assert result['line_items'] == [{'description': 'Frozen Drink', 'line_total_minor': 129}]
+
+
+def test_negative_adjustments_do_not_create_products_or_guess_net_prices():
+    for adjustment in ('Special -$0.20', 'LOY DRINK 1.19 -$0.20', 'Special - $ 0.20'):
+        result = parse_receipt(rows('LOCAL MART', 'Drink $1.49', adjustment, 'Chips $2.00',
+                                    'Total $3.29'))
+        assert result['description'] == 'Drink — $1.49\nChips — $2.00'
+        assert result['amount_minor'] == 329

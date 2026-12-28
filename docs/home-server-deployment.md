@@ -1613,3 +1613,9 @@ Ran git diff --check, focused Oxlint and ESLint, npm --prefix frontend run type-
 ### Receipt rewards — December 26, 2026
 
 Deployed parser 35 with `backend/.venv/bin/python output/receipt-rewards/deploy.py` after 280 backend tests passed in the staged release. Verified the running backend directory, timers, HTTPS health and local extraction with the deployed code. The previous backend is retained in `output/chat-memory/release-source/backend`. While this release is active, use `backend/.venv/bin/python output/receipt-rewards/deploy.py --rollback` to restore it. Rollback and physical phone testing were not performed.
+
+### Receipt loyalty discounts — December 26, 2026
+
+Published parser 36 with `backend/.venv/bin/python output/receipt-discount/deploy.py`. Retained `output/receipt-rewards/release-source/backend` for rollback. While parser 36 is active, the same deployment command with `--rollback` restores the prior release.
+
+Changed receipt_parser.py and test_receipt_parser.py and documented the behavior in receipt-scan-plan.md. Ran git diff --check and .venv/bin/python -m pytest -q tests in the staged backend (282 passed). Verified the live working directory, timers, HTTPS health and local receipt_worker.extract with the deployed parser and supplied photo. No production purchase was created. Physical phone review and rollback were not tested.

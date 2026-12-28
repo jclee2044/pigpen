@@ -4,7 +4,7 @@ import re
 from datetime import datetime, date
 from decimal import Decimal
 
-PARSER_VERSION = '35'
+PARSER_VERSION = '36'
 CARD_CONFLICT = re.compile(r'\b(?:tip|gratuity|total|refund|return|void|reversal|declined|pre[- ]?auth(?:orization)?|cashback)\b', re.I)
 PROMOTION = re.compile(r'^[\s*#-]*y?ou\s+(?:saved|earned)\b[\s:!$-]*(?=\d|\.\d|$)', re.I)
 # The orientation classifier can flip a narrow range independently of the
@@ -19,7 +19,7 @@ WEIGHT_RATE = re.compile(r'[\d.,()\s]+(?:[l1i]bs?|kg|oz|g)?\s*(?:@|at)\s*\$?[\d.
                          r'\s*(?:(?:/|per)\s*(?:[l1i]bs?|kg|oz|g))?', re.I)
 FOREIGN_CURRENCY = re.compile(r'€|£|\b(EUR|GBP|CAD|AUD|JPY|MYR|SGD|INR|NZD|CHF|RM|Rs|RS|RUPEES|EURO|SDN\W*BHD)\b')
 NET_PRICE_LABEL = re.compile(r'n[eo]t\s*(?:p?r[i1]?c?e?s?|p?\s*r?c[0-9a-z ]*)', re.I)
-PRICE = re.compile(r'(?<![\d.,])\$?(-?(?:\d{1,6}(?:,\d{3})*)?\.\d{2})(?!\d)')
+PRICE = re.compile(r'(?<![\d.,])(?:[-−]\s*\$\s*|\$?)(-?(?:\d{1,6}(?:,\d{3})*)?\.\d{2})(?!\d)')
 SUBTOTAL_LABEL = r'sub[ -]*t(?:i?[o0]|c)t(?:a[l1]l?)?|supbttal|sub/tt[1l]|original\s+ttl'
 REGISTER_PRICE = r'\d{1,6}(?:,\d{3})*\.\d{2}'
 COUNTED_SUBTOTAL = re.compile(rf'(?:{SUBTOTAL_LABEL})\s+total items\s+([1-9]\d{{0,3}})\s+\$?\s*{REGISTER_PRICE}', re.I)
@@ -49,7 +49,13 @@ def money(text):
     # OCR sometimes reads a decimal point as a comma after an explicit dollar
     # sign. Keep thousands separators and unmarked comma amounts untouched.
     text=re.sub(r'(\$\s*\d{1,6}),(\d{2})(?![\d.,])',r'\1.\2',text)
-    return [(m, int(Decimal(m.group(1).replace(',', '')) * 100)) for m in PRICE.finditer(text)]
+    prices = []
+    for match in PRICE.finditer(text):
+        cents = int(Decimal(match.group(1).replace(',', '')) * 100)
+        if match.group().startswith(('-', '−')):
+            cents = -abs(cents)
+        prices.append((match, cents))
+    return prices
 
 
 def receipt_dates(text):
@@ -270,6 +276,24 @@ def item_exclusion(label, text, last, value, confidence):
     return None
 
 
+def loyalty_price(lines, index, gross):
+    """Accept an adjacent printed loyalty price only when the savings reconcile."""
+    following = lines[index + 1:index + 3]
+    if following and re.fullmatch(r'.*\breward[sz]\s+\$?0\.00', following[0]['text'].strip(), re.I):
+        following = following[1:]
+    if not following or following[0].get('score', 0) < .85:
+        return None
+    text = following[0]['text'].strip()
+    if not re.match(r'LOY\b', text, re.I):
+        return None
+    prices = money(text)
+    if len(prices) == 2:
+        (_, net), (_, savings) = prices
+        if savings < 0 and 0 < net == gross + savings:
+            return net
+    return None
+
+
 def grocery_discounts(lines):
     """Associate each printed sale price with only its adjacent product."""
     products = {}
@@ -397,6 +421,7 @@ def parse_receipt(lines):
                     len(match := money(t)) == 1 and
                     re.fullmatch(r'(?:debit|credit|visa|mastercard)\s*[:*]?\s*\$?\d[\d,]*\.\d{2}', t, re.I)]
     item_region_ended=False
+    negative_adjustment=False
     unclear_price=False
     blank_tip=False
     tip_rows=[]
@@ -569,6 +594,8 @@ def parse_receipt(lines):
         elif item_region_ended:
             record(index, 'after_summary', value)
         elif reason := item_exclusion(label, text, last, value, confidence):
+            if reason == 'adjustment' and value < 0:
+                negative_adjustment = True
             record(index, reason, value)
         else:
             # In a unit/extended-price row, retain the rightmost printed price.
@@ -585,7 +612,9 @@ def parse_receipt(lines):
             if not label or re.fullmatch(r'(?:food|items|bar|[l1i]iquor)',label,re.I) or NET_PRICE_LABEL.fullmatch(label):
                 record(index, 'section', value)
                 continue
-            record(index, 'item', value, len(items))
+            net = loyalty_price(lines, index, value)
+            value = net or value
+            record(index, 'discounted_item' if net else 'item', value, len(items))
             items.append({'description': label, 'line_total_minor': value})
     # A closed check may print only PAYMENT, a card tender and the tax
     # breakdown. Require all three to agree before treating it as final.
@@ -663,7 +692,7 @@ def parse_receipt(lines):
         if tip is None:
             warnings.append('Check the tip and final paid total against the receipt.')
     discounts=any(re.search(r'\b(discount|coupon|savings|complimentary|comps?|offer)\b|\d\.\d{2}\s*-|\(\$?\d+\.\d{2}\)',t,re.I) for t in texts)
-    if amount is not None and items and sum(x['line_total_minor'] for x in items)>amount and not discounts and not receipt_totals and amount not in corroborated:
+    if amount is not None and items and sum(x['line_total_minor'] for x in items)>amount and not (discounts or negative_adjustment) and not receipt_totals and amount not in corroborated:
         amount=None
         warnings.append('Item amounts conflict with the printed total. Enter the verified charged amount.')
     if amount is not None and any(i>last_total_index and value>amount for i,value in trailing_amounts):

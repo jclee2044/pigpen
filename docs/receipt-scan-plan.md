@@ -382,3 +382,7 @@ Parser 34 handles a loyalty number read between “PRICE YOU PAY” and the net 
 ## Rewards earned — December 26, 2026
 
 Parser 35 skips “You earned” messages with a reward amount when building the suggested item list and description. Existing reviews keep their original suggestions. Choose **Retake photo** and select the same image again to refresh them.
+
+### Loyalty discounts — December 26, 2026
+
+Parser 36 recognizes a minus sign before the dollar sign and excludes negative adjustments from suggested purchases. For a LOY row immediately after a product or its zero-dollar rewards marker, it uses the printed net price only when the regular price minus the printed discount matches it exactly in cents. The receipt's final total remains the charge. Existing drafts and saved purchases are unchanged. Choose **Retake photo** and select the image again for a new reading.
