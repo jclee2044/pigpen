@@ -322,3 +322,17 @@ def test_an_isolated_prefix_can_only_confirm_a_nearly_identical_full_reading():
     assert confirm_prefix('MIIK POWDER', candidates, rows('MILK POW', 'MIIK POW')*2) == 'MIIK POWDER'
     assert confirm_prefix('MIIK POWDER', rows('MILK BOTTLE'), prefix*2) == 'MIIK POWDER'
     assert supported_spelling('MEDIUM TEA', rows('MEDIUM TEA', 'MEDTUM TEA')*3, 'MEDTUM TEA') == 'MEDIUM TEA'
+
+
+def test_loyalty_number_on_sale_row_requires_label_and_confirmed_discount():
+    data = rows('MARKET', 'MILK 4.99 B', 'LEMONADE PC 2.99 B', 'SC 1234 LEMONADE 0.49-B',
+                'PRICE YOU PAY 12345678901 2.50', 'VIC CUSTOMER', 'Total 7.49')
+    result = parse_receipt(data)
+    assert result['description'] == 'MILK — $4.99\nLEMONADE — $2.50'
+    assert not any('could not be verified' in message for message in result['warnings'])
+    for index, replacement in [(5, 'OTHER'), (4, 'PRICE YOU PAY 12345678901 2.51'),
+                               (4, 'PRICE YOU PAY 3.00 2.50'), (3, 'SC 1234 LEMONADE'),
+                               (2, 'LEMONADE PC')]:
+        changed = data.copy()
+        changed[index] = rows(replacement)[0]
+        assert parse_receipt(changed)['description'] == 'MILK — $4.99'

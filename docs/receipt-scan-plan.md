@@ -374,3 +374,7 @@ A clear subtotal and sales tax, including a state abbreviation such as PA, can c
 ## Handwritten tips beside preprinted rules — December 22, 2026
 
 Parser 33 recognizes “Total with Tip” on restaurant payment slips. When the first readings of the tip box are unclear, the local scanner can reread the handwriting with less of the printed rule in view. It offers the final charged amount and a tip line only when the separately read check, tip and final amount agree in cents. Blank or conflicting fields still require manual review. For an existing draft, choose **Retake photo** and select the receipt again.
+
+## Loyalty numbers beside sale prices — December 26, 2026
+
+Parser 34 handles a loyalty number read between “PRICE YOU PAY” and the net price when the next row says “VIC CUSTOMER”. The printed shelf price minus the coupon must match the printed net price. Existing reviews keep their original suggestions. Choose **Retake photo** and select the same receipt to refresh them.

@@ -4,7 +4,7 @@ import re
 from datetime import datetime, date
 from decimal import Decimal
 
-PARSER_VERSION = '33'
+PARSER_VERSION = '34'
 CARD_CONFLICT = re.compile(r'\b(?:tip|gratuity|total|refund|return|void|reversal|declined|pre[- ]?auth(?:orization)?|cashback)\b', re.I)
 SAVED = re.compile(r'^[\s*#-]*y?ou\s+saved\b[\s:!$-]*(?=\d|\.\d|$)', re.I)
 # The orientation classifier can flip a narrow range independently of the
@@ -303,9 +303,17 @@ def grocery_discounts(lines):
         products[previous] = None
         net = money(text)
         if (len(net) != 1 or min(score, line.get('score', 0)) < .85 or
-                not re.fullmatch(r'[\s:$–—-]*', text[pay.end():net[0][0].start()]) or
                 text[net[0][0].end():].strip() or net[0][1] < 0):
             continue
+        gap = text[pay.end():net[0][0].start()]
+        if not re.fullmatch(r'[\s:$–—-]*', gap):
+            # OCR can pull the loyalty number up from the next row. Require
+            # an independent shelf price and coupon to verify the printed net.
+            if not (re.fullmatch(r'\s+\d{10,13}\s+', gap) and index + 1 < len(lines)
+                    and lines[index + 1]['text'].strip().upper() == 'VIC CUSTOMER'
+                    and len(regular) == 1 and product.get('score', 0) >= .85
+                    and coupon and coupon.get('score', 0) >= .85 and len(money(coupon['text'])) == 1):
+                continue
         value = net[0][1]
         if regular:
             gross = regular[-1][1]
