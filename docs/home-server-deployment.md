@@ -1619,3 +1619,9 @@ Deployed parser 35 with `backend/.venv/bin/python output/receipt-rewards/deploy.
 Published parser 36 with `backend/.venv/bin/python output/receipt-discount/deploy.py`. Retained `output/receipt-rewards/release-source/backend` for rollback. While parser 36 is active, the same deployment command with `--rollback` restores the prior release.
 
 Changed receipt_parser.py and test_receipt_parser.py and documented the behavior in receipt-scan-plan.md. Ran git diff --check and .venv/bin/python -m pytest -q tests in the staged backend (282 passed). Verified the live working directory, timers, HTTPS health and local receipt_worker.extract with the deployed parser and supplied photo. No production purchase was created. Physical phone review and rollback were not tested.
+
+### Advisor category replies — December 27, 2026
+
+Published the advisor backend from `output/advisor-category/release-source/backend`. The main checkout lacks the advisor modules. `deploy/advisor-category.patch` records the changes to advisor.py, advisor_purchases.py and tests/test_advisor.py against the previous receipt-discount release. A direct answer to “Which category?” takes precedence over a guessed ID. Unmatched or ambiguous replies prompt another question. No API or dependency changes.
+
+Ran git apply --check, git diff --check, diff -qr and .venv/bin/python -m pytest -q tests (287 passed). Ran backend/.venv/bin/python output/advisor-category/deploy.py and verified service directories, running API, timers and HTTPS health. Repeated five category reply tests with a simulated model and disposable storage. No live model save or rollback was tested. While this release is active, the deployment command with --rollback restores the retained receipt-discount backend.

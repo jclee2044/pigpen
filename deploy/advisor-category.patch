@@ -1,0 +1,114 @@
+--- a/backend/pigpen/advisor.py
++++ b/backend/pigpen/advisor.py
+@@ -118,6 +118,8 @@
+ Include currency symbols and words where the user gave them. If the user has not stated a total, ask for it.
+ Use null for transaction_date when no date was specified; relative dates resolve against household_today,
+ never the selected budget month. Use purchase_categories for a different transaction month.
++After you ask which category to use, a category name alone replaces any earlier category choice.
++Check all available names, including ones you didn't suggest. If the reply is unclear, ask again.
+ An explicit category always takes priority. If the user named one, copy it to requested_category and use
+ its exact ID from the available purchase categories. If the explicit category is missing, ask which available
+ category to use. When the user gives no category, use null for requested_category and infer only a clear fit:
+--- a/backend/pigpen/advisor_purchases.py
++++ b/backend/pigpen/advisor_purchases.py
+@@ -135,17 +135,21 @@
+ 
+ def user_details(question):
+     details = [question.question]
++    category_replies = set()
+     # Longer chat context must not let a new logging request reuse an old total.
+     if logging_request(question.question):
+-        return details
++        return details, category_replies
+     for turn in reversed(question.history):
+         if turn.role == 'assistant' and (turn.purchase_id or '?' not in turn.content or turn.content.startswith('Recorded “')):
+             break
++        if turn.role == 'assistant' and re.search(r'\b(?:which|what)\s+(?:available\s+)?category\b',
++                                                  turn.content, re.I) and not starts_purchase(details[-1]):
++            category_replies.add(len(details) - 1)
+         if turn.role == 'user':
+             details.append(turn.content)
+             if logging_request(turn.content):
+                 break
+-    return details
++    return details, category_replies
+ 
+ 
+ def verify_details(details, args):
+@@ -171,8 +175,19 @@
+             raise DomainError('purchase_item', 'The purchase name needs clarification.')
+ 
+ 
+-def explicit_category(details, requested):
+-    for detail in details:
++def explicit_category(details, requested, category_replies, categories):
++    for index, detail in enumerate(details):
++        if index in category_replies:
++            # A reply can replace an earlier unavailable name, even when the
++            # model suggests a different ID or omits requested_category.
++            name = detail.casefold().strip(' ”“"\' .!')
++            if any(row['name'].casefold() == name for row in categories):
++                return name
++            name = re.sub(r'^(?:please\s+)?(?:use|put it in|under|in)\s+', '', name)
++            name = re.sub(r',?\s+please$', '', name).strip(' ”“"\'')
++            if not name:
++                raise DomainError('category_unavailable', 'Please choose a category.')
++            return name
+         for phrase in CATEGORY_PHRASES:
+             if match := phrase.search(detail):
+                 name = re.sub(r',?\s+please\s*$', '', match[1], flags=re.IGNORECASE)
+@@ -208,14 +223,15 @@
+ 
+ 
+ def record_purchase(service, question, args, today):
+-    details = user_details(question)
++    details, category_replies = user_details(question)
+     verify_details(details, args)
+     day = args.transaction_date.isoformat() if args.transaction_date else today
+     with service.db.transaction() as conn:
+         categories = purchase_categories(service, conn, day)
+-    requested = explicit_category(details, args.requested_category)
++    requested = explicit_category(details, args.requested_category, category_replies, categories)
+     if requested:
+-        category = next((row for row in categories if row['name'].casefold() == requested), None)
++        matches = [row for row in categories if row['name'].casefold() == requested]
++        category = matches[0] if len(matches) == 1 else None
+     else:
+         category = next((row for row in categories if row['id'] == str(args.category_id)), None)
+     if category is None:
+--- a/backend/tests/test_advisor.py
++++ b/backend/tests/test_advisor.py
+@@ -286,3 +286,33 @@
+     reply = client.post('/api/v1/advisor/ask', json=payload)
+     assert 'exact purchase total' in reply.json()['answer']
+     assert not client.get('/api/v1/sync/snapshot').json()['records']['purchases']
++
++
++@pytest.mark.parametrize('answer', ['Dates', 'Use dates, please.', 'Unavailable', 'Dates or Food', 'duplicate'])
++def test_category_reply_overrides_assistant_guess(client, users, monkeypatch, answer):
++    monkeypatch.setattr('pigpen.advisor_data.today', lambda: '2026-12-27')
++    actor = users[0]['id']
++    categories = client.get('/api/v1/categories').json()['items']
++    dates = next(c for c in categories if c['name'] == 'Dates')
++    if answer == 'duplicate':
++        submit(client, 'category.create', {'name': 'Dates', 'month': '2026-12', 'month_revision': 0}, actor)
++    personal = next(c for c in categories if c['owner_id'] == actor)
++    respond_to_advisor(monkeypatch, lambda body: purchase_call(
++        personal['id'], item='Example Show', amount_minor=8000, amount_evidence='eighty dollars',
++        requested_category='shared personal' if answer.startswith('Use') else None))
++    history = [
++        dict(role='user', content='Add a purchase of eighty dollars for Example Show in the shared personal.'),
++        dict(role='assistant', content=f'Which available category should I use: {personal["name"]} or another category?'),
++    ]
++    payload = dict(actor_id=actor, month='2026-12', turn_id=str(uuid4()), history=history,
++                   question='Dates' if answer == 'duplicate' else answer)
++    reply = client.post('/api/v1/advisor/ask', json=payload).json()
++    purchases = client.get('/api/v1/sync/snapshot').json()['records']['purchases']
++    if answer in ('Unavailable', 'Dates or Food', 'duplicate'):
++        assert 'Which category' in reply['answer']
++        assert not purchases
++    else:
++        purchase, = purchases
++        assert purchase['category_id'] == dates['id']
++        assert purchase['amount_minor'] == 8000
++        assert reply['answer'].endswith('under Dates.')
